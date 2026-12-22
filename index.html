@@ -170,14 +170,14 @@
     #status { display: none; }
 
     .mid-band {
-      grid-column: 1;
+      grid-column: 2;
       grid-row: 2;
       min-width: 0;
       min-height: 0;
       pointer-events: none;
     }
     .player-band {
-      grid-column: 1;
+      grid-column: 2;
       grid-row: 3;
       display: grid;
       align-items: center;
@@ -194,6 +194,9 @@
       max-width: 100%;
     }
     .play-dock {
+      position: absolute;
+      right: 0;
+      top: 0;
       display: flex;
       flex-direction: column;
       align-items: stretch;
@@ -204,40 +207,25 @@
       max-width: var(--dock-w, 132px);
       height: 100%;
     }
-    .hint {
-      min-height: 20px;
-      text-align: left;
-      font-size: calc(13px * var(--ui));
-      line-height: 1.3;
-      padding: 0;
-      transition: opacity 240ms ease, transform 240ms ease;
-    }
     .play-dock .totals {
-      text-align: left;
+      text-align: right;
       font-size: calc(12px * var(--ui));
       line-height: 1.35;
       color: var(--ink);
-    }
-    .hint.empty { opacity: 0; }
-    .hint.leave { opacity: 0; transform: translateY(-4px); }
-    .hint.enter { animation: hint-in 280ms ease both; }
-    @keyframes hint-in {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: none; }
     }
 
     #table {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) var(--log-w);
+      grid-template-columns: var(--log-w) minmax(0, 1fr);
       grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
       gap: calc(8px * var(--ui));
       overflow: visible;
       position: relative;
     }
     #table.ended {
-      grid-template-columns: minmax(0, 1fr) var(--log-w);
+      grid-template-columns: var(--log-w) minmax(0, 1fr);
       grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto;
     }
 
@@ -489,7 +477,7 @@
     }
 
     .mini-log {
-      grid-column: 2;
+      grid-column: 1;
       grid-row: 2 / 4;
       min-width: 0;
       min-height: 0;
@@ -916,17 +904,20 @@
       }
       .top-actions {
         top: 8px;
-        left: 8px;
+        left: auto;
         right: 44px;
+        width: auto;
         justify-content: flex-end;
         gap: 6px;
+        pointer-events: none;
       }
+      #btn-new { pointer-events: auto; }
+      .icon-btn { z-index: 6; }
       #btn-new { height: 26px; font-size: 10px; padding: 0 8px; }
       #table { margin-top: 42px; }
       .icon-btn { top: 8px; }
       #lang-menu { top: 40px; left: 8px; }
       .play-dock { gap: 4px; }
-      .hint { min-height: 16px; }
       #table { gap: 4px; }
       .zone-ai {
         min-height: 0;
@@ -996,6 +987,7 @@
       ready: "Ready",
       play: "Play",
       skip: "Skip",
+      pass: "Pass",
       cancel: "Cancel",
       undo: "Undo",
       endTurn: "End Turn!",
@@ -1107,6 +1099,7 @@
       ready: "Listo",
       play: "Jugar",
       skip: "Saltar",
+      pass: "Pasar",
       cancel: "Cancelar",
       undo: "Deshacer",
       endTurn: "¡Fin del turno!",
@@ -1218,6 +1211,7 @@
       ready: "Pronto",
       play: "Jogar",
       skip: "Pular",
+      pass: "Passar",
       cancel: "Cancelar",
       undo: "Desfazer",
       endTurn: "Fim do turno!",
@@ -1344,7 +1338,7 @@
   const defaults = {
     lang: "es",
     thinkMs: 3000,
-    moveMs: 500,
+    moveMs: 400,
     strategy: "friendly",
     mariel: true,
     dark: false,
@@ -1493,7 +1487,7 @@
   }
 
   function moveMs() {
-    return settings.moveMs || 500;
+    return settings.moveMs || 400;
   }
 
   function newGame() {
@@ -1501,7 +1495,6 @@
     busy = false;
     marielLock = false;
     undoStack = [];
-    lastHintKey = "";
     const n = settings.players;
     const aiNames = pickTournamentNames(n - 1);
     const players = [];
@@ -1730,16 +1723,17 @@
     const logEl = document.querySelector(".mini-log");
     const tableBox = $("table").getBoundingClientRect();
     const tableCx = tableBox.left + tableBox.width / 2;
-    const logLeft = logEl ? logEl.getBoundingClientRect().left : tableBox.right;
+    const logRight = logEl ? logEl.getBoundingClientRect().right : tableBox.left;
     const uiNow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1;
     const stageGap = 10;
     const powerRoom = document.querySelector(".drawn-power:not(:empty)") ? (mobile ? 64 : 88) : 0;
-    const rightLimit = mobile ? tableBox.right : logLeft;
+    const rightLimit = tableBox.right;
+    const leftLimit = logRight;
     const maxMidW = Math.max(
       48,
       Math.min(
         (rightLimit - tableCx - 6 - stageGap) / 1.5,
-        (tableCx - tableBox.left - 6 - stageGap - powerRoom) / 1.5
+        (tableCx - leftLimit - 6 - stageGap - powerRoom) / 1.5
       )
     );
     const labelRoom = mobile ? 18 : 6;
@@ -1803,10 +1797,12 @@
     const ui = parseFloat(getComputedStyle(root).getPropertyValue("--ui")) || 1;
     let font = 10 * ui;
     const tableBox = table.getBoundingClientRect();
+    const logRight = log ? log.getBoundingClientRect().right : tableBox.left;
+    const titleEl = $("title");
     const mobile = viewportSize().w <= 700;
-    const logLeft = log ? log.getBoundingClientRect().left : tableBox.right;
-    const rightLimit = mobile ? tableBox.right : logLeft;
-    const roundEl = log ? log.querySelector(".log-round") : null;
+    const titleRoom = (titleEl ? titleEl.offsetHeight : 16) + (mobile ? 12 : 16);
+    const leftNeed = logRight + titleRoom;
+    const rightLimit = tableBox.right;
     const aspect = 68 / 96;
     for (let i = 0; i < 12; i++) {
       drawLabel.style.fontSize = font.toFixed(2) + "px";
@@ -1819,28 +1815,15 @@
       const discRight = Math.max(discCard.getBoundingClientRect().right, discLabel.getBoundingClientRect().right);
       const powerEl = document.querySelector(".drawn-power");
       const heldEl = document.querySelector(".held");
-      const tableLeft = tableBox.left;
-      const heldLeft = heldEl ? heldEl.getBoundingClientRect().left : tableLeft + 4;
+      const heldLeft = heldEl ? heldEl.getBoundingClientRect().left : logRight + 4;
       const powerLeft = powerEl && powerEl.textContent ? powerEl.getBoundingClientRect().left : heldLeft;
-      const leftEdge = Math.min(heldLeft, powerLeft);
-      const roundBox = roundEl ? roundEl.getBoundingClientRect() : null;
-      const labelHitsRound = Boolean(
-        roundBox &&
-        discLabel.getBoundingClientRect().right > logLeft - 2 &&
-        discLabel.getBoundingClientRect().top < roundBox.bottom + 2
-      );
-      const cardHitsRound = Boolean(
-        roundBox &&
-        discCard.getBoundingClientRect().right > logLeft - 2 &&
-        discCard.getBoundingClientRect().top < roundBox.bottom + 3
-      );
-      if (discRight <= rightLimit - 4 && leftEdge >= tableLeft + 3 && !labelHitsRound && !cardHitsRound) break;
-      if (discCard.getBoundingClientRect().right > rightLimit - 4 || leftEdge < tableLeft + 3 || labelHitsRound || cardHitsRound) {
+      const leftEdge = Math.min(heldLeft, powerLeft, drawLabel.getBoundingClientRect().left);
+      if (discRight <= rightLimit - 4 && leftEdge >= leftNeed) break;
+      if (discCard.getBoundingClientRect().right > rightLimit - 4 || leftEdge < leftNeed) {
         const curW = parseFloat(getComputedStyle(root).getPropertyValue("--mid-card-w")) || cardW;
         const overflow = Math.max(
           discCard.getBoundingClientRect().right - (rightLimit - 4),
-          (tableLeft + 3) - leftEdge,
-          labelHitsRound || cardHitsRound ? 4 : 0,
+          leftNeed - leftEdge,
           2
         );
         const nextW = Math.max(42, curW - Math.ceil(overflow / 1.5));
@@ -1858,7 +1841,7 @@
       const bottoms = [drawCard, discCard, drawLabel, discLabel, heldCard]
         .filter(Boolean)
         .map((el) => el.getBoundingClientRect())
-        .filter((box) => box.right > logLeft + 2 && box.width > 0)
+        .filter((box) => box.left < logRight - 2 && box.width > 0)
         .map((box) => box.bottom);
       const shift = bottoms.length ? Math.max(0, Math.ceil(Math.max(...bottoms) - logTop + 6)) : 0;
       root.style.setProperty("--log-shift", shift + "px");
@@ -1876,6 +1859,25 @@
     const dx = (tableBox.left + tableBox.width / 2) - (cardBox.left + cardBox.width / 2);
     const dy = (tableBox.top + tableBox.height / 2) - (cardBox.top + cardBox.height / 2);
     stage.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))";
+
+    const log = document.querySelector(".mini-log");
+    const title = $("title");
+    const held = document.querySelector(".held");
+    const power = document.querySelector(".drawn-power");
+    const disc = document.querySelector("#discard-pile .card");
+    if (!held || !disc) return;
+    const mobile = viewportSize().w <= 700;
+    const logRight = log ? log.getBoundingClientRect().right : tableBox.left;
+    const titleRoom = (title ? title.offsetHeight : 16) + (mobile ? 12 : 16);
+    const powerLeft = power && power.textContent ? power.getBoundingClientRect().left : held.getBoundingClientRect().left;
+    const leftEdge = Math.min(held.getBoundingClientRect().left, powerLeft);
+    const need = logRight + titleRoom;
+    if (leftEdge >= need) return;
+    const room = tableBox.right - 4 - disc.getBoundingClientRect().right;
+    const shift = Math.min(need - leftEdge, Math.max(0, room));
+    if (shift > 0.4) {
+      stage.style.transform = "translate(calc(-50% + " + (dx + shift) + "px), calc(-50% + " + dy + "px))";
+    }
   }
 
   function placeTitle() {
@@ -1896,13 +1898,17 @@
     const heldBox = held.getBoundingClientRect();
     const midBox = mid.getBoundingClientRect();
     const appBox = app.getBoundingClientRect();
-    // rotate(-90deg) keeps the layout box, so shift it until the painted text sits on the left edge.
+    // rotate(-90deg) keeps the layout box, so shift it until the painted text sits just right of the log.
     let centerY = heldBox.top + heldBox.height / 2;
     const half = textW / 2;
     if (centerY - half < midBox.top + 2) centerY = midBox.top + 2 + half;
     if (centerY + half > midBox.bottom - 2) centerY = midBox.bottom - 2 - half;
 
-    const layoutLeft = gap - textW / 2 + textH / 2;
+    const log = document.querySelector(".mini-log");
+    const logRight = log ? log.getBoundingClientRect().right : midBox.left;
+    let visualLeft = Math.max(midBox.left, logRight) + gap;
+    if (visualLeft + textH > heldBox.left - gap) visualLeft = Math.max(logRight + 2, heldBox.left - gap - textH);
+    const layoutLeft = visualLeft - textW / 2 + textH / 2;
     const layoutTop = centerY - textH / 2;
     title.style.left = (layoutLeft - appBox.left) + "px";
     title.style.top = (layoutTop - appBox.top) + "px";
@@ -1946,7 +1952,7 @@
     if (dock) {
       const mobile = viewportSize().w <= 700;
       const gap = mobile ? 8 : 14;
-      const maxDock = Math.max(72, seatBox.left - rowBox.left - gap);
+      const maxDock = Math.max(72, rowBox.right - seatBox.right - gap);
       row.style.setProperty("--dock-w", maxDock + "px");
     }
   }
@@ -2221,7 +2227,6 @@
   async function onDrawPile() {
     if (inputLocked() || game.phase !== "turn" || !game.players[game.current].human) return;
     busy = true;
-    await fadeHintOut();
     pushUndo();
     const card = drawFromDeck();
     game.drawn = card;
@@ -2240,7 +2245,6 @@
     if (inputLocked() || game.phase !== "turn" || !game.players[game.current].human) return;
     if (!topDiscard()) return;
     busy = true;
-    await fadeHintOut();
     game.phase = "takeDiscard";
     say("takeHint");
     render();
@@ -2251,7 +2255,6 @@
     if (inputLocked() || game.phase !== "turn" || !game.players[game.current].human) return;
     if (game.tamulBy !== null) return;
     busy = true;
-    await fadeHintOut();
     await callTamul(humanPlayer());
     busy = false;
   }
@@ -2259,7 +2262,6 @@
   async function onReady() {
     if (inputLocked() || game.phase !== "initialPeek") return;
     busy = true;
-    await fadeHintOut();
     await afterInitialPeek();
     busy = false;
   }
@@ -2322,7 +2324,7 @@
   }
 
   function cloneCard(card) {
-    return card ? { id: card.id, rank: card.rank, suit: card.suit, glyph: card.glyph, red: card.red } : null;
+    return card ? { id: card.id, rank: card.rank, suit: card.suit, glyph: card.glyph, red: card.red, shown: Boolean(card.shown) } : null;
   }
 
   function cloneMemory(memory) {
@@ -2570,6 +2572,7 @@
       pushUndo();
       const incomingFrom = pileRect("#discard-pile .card");
       const taken = game.discard.pop();
+      taken.shown = true;
       noteMove("logSwappedFor", { pid: 0, out: cardLabel(me.hand[idx]), in: cardLabel(taken) });
       await replaceCard(me, idx, taken, true, incomingFrom);
       offerEndTurn();
@@ -2685,8 +2688,8 @@
     const outgoing = player.hand[idx] || null;
     const slotFrom = cardRect(player.id, idx);
     const discardTo = pileRect("#discard-pile .card") || pileRect("#discard-pile .slot") || pileRect("#discard-pile");
-    const outgoingFaceUp = player.human || Boolean(game.peeking[slotKey(player.id, idx)]);
-    const incomingFaceUp = Boolean(player.human);
+    const outgoingFaceUp = player.human || Boolean(outgoing && outgoing.shown) || Boolean(game.peeking[slotKey(player.id, idx)]);
+    const incomingFaceUp = Boolean(player.human) || Boolean(incoming && incoming.shown);
     const slotEl = document.querySelector('.card[data-pid="' + player.id + '"][data-idx="' + idx + '"]');
     hideCard(slotEl);
     if (player.human) hideCard(document.querySelector(".held .card"));
@@ -2784,13 +2787,15 @@
     game.marielDone = false;
     game.pendingMariel = null;
     game.marielThrown = {};
+    game.marielPass = false;
     say("marielHint");
     render();
 
     // Human can act at once. Every AI waits the full thinking time
     // after the discard before trying a known matching card.
+    // Pass skips the rest of that wait.
     const started = Date.now();
-    while (!game.marielDone && Date.now() - started < settings.thinkMs) {
+    while (!game.marielDone && !game.marielPass && Date.now() - started < settings.thinkMs) {
       await wait(50);
     }
     while (marielLock) await wait(40);
@@ -2812,8 +2817,15 @@
     }
 
     game.marielActive = false;
+    game.marielPass = false;
     game.phase = prev === "mariel" ? "turn" : prev;
     game.marielRank = null;
+    render();
+  }
+
+  function onMarielPass() {
+    if (!game || game.phase !== "mariel" || game.marielDone) return;
+    game.marielPass = true;
     render();
   }
 
@@ -2909,6 +2921,13 @@
     const knownCount = knownSlots(player).filter((s) => s.known).length;
     const canCall = game.tamulBy === null;
 
+    // A hand under 5 always calls Tamul, even when some cards are still unknown.
+    if (canCall && handTotal(player) < 5) {
+      await callTamul(player);
+      busy = false;
+      return;
+    }
+
     const callThreshold = aggressive ? 6 : 4;
     const needKnown = aggressive ? 2 : 3;
     if (canCall && est <= callThreshold && knownCount >= needKnown && (est <= 5 || aggressive)) {
@@ -2930,6 +2949,7 @@
     if (discard && discardVal <= takeCut && discardVal < worstVal) {
       const incomingFrom = pileRect("#discard-pile .card");
       const taken = game.discard.pop();
+      taken.shown = true;
       noteMove("logSwappedFor", { pid: player.id, out: "?", in: "?" });
       await replaceCard(player, worstIdx, taken, true, incomingFrom);
       if (game.pendingThrow) {
@@ -3181,53 +3201,9 @@
   function isFaceUp(pid, idx) {
     if (!game) return false;
     if (game.phase === "roundEnd" || game.phase === "gameEnd") return true;
+    const card = game.players[pid] && game.players[pid].hand[idx];
+    if (card && card.shown) return true;
     return Boolean(game.peeking[slotKey(pid, idx)]);
-  }
-
-  let hintEl = null;
-  let lastHintKey = "";
-
-  function getHintEl() {
-    if (!hintEl) {
-      hintEl = document.createElement("div");
-      hintEl.id = "hint";
-      hintEl.className = "hint empty";
-    }
-    return hintEl;
-  }
-
-  function syncHint() {
-    const el = getHintEl();
-    const text = statusText();
-    if (text === lastHintKey) {
-      el.textContent = text;
-      el.classList.toggle("empty", !text);
-      el.classList.remove("leave");
-      return;
-    }
-    lastHintKey = text;
-    el.classList.remove("leave", "enter");
-    if (text) {
-      el.textContent = text;
-      el.classList.remove("empty");
-      void el.offsetWidth;
-      el.classList.add("enter");
-    } else {
-      el.textContent = "";
-      el.classList.add("empty");
-    }
-  }
-
-  async function fadeHintOut() {
-    const el = getHintEl();
-    if (!el.textContent || el.classList.contains("empty")) return;
-    el.classList.remove("enter");
-    el.classList.add("leave");
-    await wait(240);
-    el.classList.remove("leave");
-    el.classList.add("empty");
-    el.textContent = "";
-    lastHintKey = "";
   }
 
   function render(extra) {
@@ -3363,13 +3339,17 @@
       actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
     } else if (game.phase === "awaitEnd" && game.players[game.current].human) {
       actions.appendChild(btn(t("endTurn"), onEndTurn, false, "end"));
+    } else if (game.phase === "mariel" && game.marielActive && !game.marielDone) {
+      actions.appendChild(btn(t("pass"), onMarielPass, false, "skip"));
     }
     if (canUndo()) actions.appendChild(btn(t("undo"), onUndo, false, "undo"));
     const dock = document.createElement("div");
     dock.className = "play-dock";
-    syncHint();
-    dock.appendChild(getHintEl());
     if ((game.phase === "roundEnd" || game.phase === "gameEnd") && game.lastTotals) {
+      const result = document.createElement("div");
+      result.className = "totals";
+      result.textContent = statusText();
+      dock.appendChild(result);
       const totals = document.createElement("div");
       totals.className = "totals";
       totals.innerHTML = game.players.map((p, i) => {
@@ -3511,7 +3491,10 @@
     b.textContent = label;
     if (extraClass) b.classList.add(extraClass);
     if (disabled) b.disabled = true;
-    else b.addEventListener("click", () => { if (!inputLocked()) run(onClick); });
+    else b.addEventListener("click", () => {
+      // The throw window runs while the turn is busy, so Pass still has to work.
+      if (!inputLocked() || (game && game.phase === "mariel" && extraClass === "skip" && onClick === onMarielPass)) run(onClick);
+    });
     return b;
   }
 
