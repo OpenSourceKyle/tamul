@@ -136,7 +136,7 @@
       align-items: center;
       gap: 8px;
     }
-    #btn-new, #btn-reset {
+    #btn-new {
       height: 28px;
       padding: 0 10px;
       border: 1.5px solid var(--muted);
@@ -149,16 +149,23 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    #btn-new:hover, #btn-reset:hover { background: var(--hover); }
+    #btn-new:hover { background: var(--hover); }
 
     h1 {
-      text-align: center;
-      font-size: calc(28px * var(--ui));
+      position: absolute;
+      left: 8px;
+      top: 40%;
+      z-index: 4;
+      margin: 0;
+      font-size: calc(16px * var(--ui));
       font-weight: 700;
       letter-spacing: 0.04em;
       white-space: nowrap;
-      margin: 2px 36px calc(8px * var(--ui));
+      transform: rotate(-90deg);
+      transform-origin: center center;
+      pointer-events: none;
     }
+    #table { margin-top: 46px; }
 
     #status { display: none; }
 
@@ -904,22 +911,18 @@
         padding: 8px 8px 8px;
       }
       h1 {
-        font-size: 16px;
-        margin: 0 0 4px;
-        padding: 1px 48px 0 134px;
-        white-space: nowrap;
-        letter-spacing: 0;
-        line-height: 26px;
+        font-size: 13px;
+        letter-spacing: 0.02em;
       }
       .top-actions {
-        top: 38px;
+        top: 8px;
         left: 8px;
-        right: 8px;
+        right: 44px;
         justify-content: flex-end;
         gap: 6px;
       }
-      #btn-new, #btn-reset { height: 26px; font-size: 10px; padding: 0 8px; }
-      #table { margin-top: 28px; }
+      #btn-new { height: 26px; font-size: 10px; padding: 0 8px; }
+      #table { margin-top: 42px; }
       .icon-btn { top: 8px; }
       #lang-menu { top: 40px; left: 8px; }
       .play-dock { gap: 4px; }
@@ -948,7 +951,6 @@
     <div id="lang-menu" hidden role="listbox"></div>
     <div class="top-actions">
       <button id="btn-new" type="button">New game</button>
-      <button id="btn-reset" type="button">Reset score</button>
     </div>
     <button class="icon-btn" id="btn-settings" type="button" aria-label="settings">⚙</button>
     <h1 id="title">Tamul</h1>
@@ -999,7 +1001,6 @@
       endTurn: "End Turn!",
       nextRound: "Next round",
       newGame: "New game",
-      resetScore: "Reset score",
       thinking: "Thinking…",
       settings: "Settings",
       language: "Language",
@@ -1111,7 +1112,6 @@
       endTurn: "¡Fin del turno!",
       nextRound: "Siguiente ronda",
       newGame: "Nueva partida",
-      resetScore: "Reiniciar puntos",
       thinking: "Pensando…",
       settings: "Ajustes",
       language: "Idioma",
@@ -1223,7 +1223,6 @@
       endTurn: "Fim do turno!",
       nextRound: "Próxima rodada",
       newGame: "Nova partida",
-      resetScore: "Zerar pontos",
       thinking: "Pensando…",
       settings: "Configurações",
       language: "Idioma",
@@ -1347,7 +1346,7 @@
     thinkMs: 3000,
     moveMs: 500,
     strategy: "friendly",
-    mariel: false,
+    mariel: true,
     dark: false,
     players: 2
   };
@@ -1362,7 +1361,7 @@
         thinkMs: clamp(Number(raw.thinkMs) || defaults.thinkMs, 500, 5000),
         moveMs: clamp(Number(raw.moveMs) || defaults.moveMs, 200, 1000),
         strategy: raw.strategy === "aggressive" ? "aggressive" : "friendly",
-        mariel: Boolean(raw.mariel),
+        mariel: raw.mariel === undefined ? defaults.mariel : Boolean(raw.mariel),
         dark: Boolean(raw.dark),
         players: [2, 3, 4].includes(Number(raw.players)) ? Number(raw.players) : defaults.players
       };
@@ -1542,21 +1541,6 @@
     run(startRound);
   }
 
-  function resetScore() {
-    if (!game) {
-      newGame();
-      return;
-    }
-    epoch += 1;
-    busy = false;
-    marielLock = false;
-    undoStack = [];
-    lastHintKey = "";
-    game.players.forEach((p) => { p.score = 0; });
-    game.round = 1;
-    run(startRound);
-  }
-
   function slotKey(pid, idx) { return pid + ":" + idx; }
 
   function remember(player, pid, idx, card) {
@@ -1637,7 +1621,7 @@
 
     const padX = mobile ? 8 : Math.max(12, Math.round(vw * 0.018));
     const padY = mobile ? 8 : Math.max(10, Math.round(vh * 0.014));
-    const header = mobile ? 36 : Math.max(46, Math.round(vh * 0.062));
+    const header = mobile ? 42 : 52;
     const endH = ended ? (mobile ? 72 : 88) : 0;
     const availW = Math.max(280, vw - padX * 2);
     const availH = Math.max(360, vh - header - padY * 2 - endH);
@@ -1892,6 +1876,36 @@
     const dx = (tableBox.left + tableBox.width / 2) - (cardBox.left + cardBox.width / 2);
     const dy = (tableBox.top + tableBox.height / 2) - (cardBox.top + cardBox.height / 2);
     stage.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))";
+  }
+
+  function placeTitle() {
+    const title = $("title");
+    const app = $("app");
+    const held = document.querySelector(".held") || document.querySelector(".held-slot");
+    const mid = document.querySelector(".mid-band");
+    if (!title || !app || !held || !mid) return;
+
+    const mobile = viewportSize().w <= 700;
+    const gap = mobile ? 6 : 8;
+    title.style.transform = "none";
+    title.style.width = "auto";
+    const textW = title.offsetWidth;
+    const textH = title.offsetHeight;
+    title.style.transform = "rotate(-90deg)";
+
+    const heldBox = held.getBoundingClientRect();
+    const midBox = mid.getBoundingClientRect();
+    const appBox = app.getBoundingClientRect();
+    // rotate(-90deg) keeps the layout box, so shift it until the painted text sits on the left edge.
+    let centerY = heldBox.top + heldBox.height / 2;
+    const half = textW / 2;
+    if (centerY - half < midBox.top + 2) centerY = midBox.top + 2 + half;
+    if (centerY + half > midBox.bottom - 2) centerY = midBox.bottom - 2 - half;
+
+    const layoutLeft = gap - textW / 2 + textH / 2;
+    const layoutTop = centerY - textH / 2;
+    title.style.left = (layoutLeft - appBox.left) + "px";
+    title.style.top = (layoutTop - appBox.top) + "px";
   }
 
   function alignCardColumns() {
@@ -3221,7 +3235,6 @@
     document.documentElement.lang = settings.lang === "pt" ? "pt-BR" : settings.lang;
     $("status").textContent = "";
     $("btn-new").textContent = t("newGame");
-    $("btn-reset").textContent = t("resetScore");
     $("title").textContent = game ? "Tamul - R: " + game.round : "Tamul";
     syncLangButton();
 
@@ -3406,6 +3419,7 @@
     fitCenterStage();
     centerDrawDeck();
     alignCardColumns();
+    placeTitle();
 
     if (game.phase === "roundEnd" || game.phase === "gameEnd") {
       const end = document.createElement("div");
@@ -3688,7 +3702,6 @@
     applyTheme();
   };
   $("btn-new").onclick = () => { if (!animating) { closeLangMenu(); newGame(); } };
-  $("btn-reset").onclick = () => { if (!animating) { closeLangMenu(); resetScore(); } };
   $("btn-settings").onclick = () => { if (!animating) { closeLangMenu(); openSettings(); } };
   document.addEventListener("click", (e) => {
     const menu = $("lang-menu");
@@ -3703,6 +3716,7 @@
     fitCenterStage();
     centerDrawDeck();
     alignCardColumns();
+    placeTitle();
   });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", () => {
@@ -3711,6 +3725,7 @@
       fitCenterStage();
       centerDrawDeck();
       alignCardColumns();
+      placeTitle();
     });
   }
   $("info-overlay").addEventListener("click", (e) => {
