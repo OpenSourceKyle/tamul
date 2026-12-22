@@ -478,11 +478,13 @@
 
     .mini-log {
       grid-column: 1;
-      grid-row: 2 / 4;
+      grid-row: 3;
       min-width: 0;
       min-height: 0;
       height: 100%;
-      overflow: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       font-size: calc(11px * var(--ui));
       line-height: 1.35;
       color: var(--muted);
@@ -499,7 +501,7 @@
       font-weight: 700;
       color: var(--ink);
     }
-    .mini-log .log-who:first-child { margin-top: var(--log-shift, 0px); }
+    .mini-log .log-who:first-child { margin-top: 0; }
     .mini-log div {
       white-space: normal;
     }
@@ -1720,15 +1722,15 @@
       humanRows,
       mobile ? 156 : 180
     );
-    const logEl = document.querySelector(".mini-log");
     const tableBox = $("table").getBoundingClientRect();
     const tableCx = tableBox.left + tableBox.width / 2;
-    const logRight = logEl ? logEl.getBoundingClientRect().right : tableBox.left;
+    const titleEl = $("title");
+    const titleRoom = (titleEl ? titleEl.offsetHeight : 16) + (mobile ? 12 : 16);
     const uiNow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1;
     const stageGap = 10;
     const powerRoom = document.querySelector(".drawn-power:not(:empty)") ? (mobile ? 64 : 88) : 0;
     const rightLimit = tableBox.right;
-    const leftLimit = logRight;
+    const leftLimit = tableBox.left + titleRoom;
     const maxMidW = Math.max(
       48,
       Math.min(
@@ -1784,7 +1786,6 @@
     const stage = document.querySelector(".center-stage");
     const drawPile = document.querySelector(".draw-pile");
     const discPile = document.querySelector("#discard-pile");
-    const log = document.querySelector(".mini-log");
     const table = $("table");
     if (!stage || !drawPile || !discPile || !table) return;
     const drawLabel = drawPile.querySelector(".label");
@@ -1797,11 +1798,10 @@
     const ui = parseFloat(getComputedStyle(root).getPropertyValue("--ui")) || 1;
     let font = 10 * ui;
     const tableBox = table.getBoundingClientRect();
-    const logRight = log ? log.getBoundingClientRect().right : tableBox.left;
     const titleEl = $("title");
     const mobile = viewportSize().w <= 700;
     const titleRoom = (titleEl ? titleEl.offsetHeight : 16) + (mobile ? 12 : 16);
-    const leftNeed = logRight + titleRoom;
+    const leftNeed = tableBox.left + titleRoom;
     const rightLimit = tableBox.right;
     const aspect = 68 / 96;
     for (let i = 0; i < 12; i++) {
@@ -1815,7 +1815,7 @@
       const discRight = Math.max(discCard.getBoundingClientRect().right, discLabel.getBoundingClientRect().right);
       const powerEl = document.querySelector(".drawn-power");
       const heldEl = document.querySelector(".held");
-      const heldLeft = heldEl ? heldEl.getBoundingClientRect().left : logRight + 4;
+      const heldLeft = heldEl ? heldEl.getBoundingClientRect().left : tableBox.left + 4;
       const powerLeft = powerEl && powerEl.textContent ? powerEl.getBoundingClientRect().left : heldLeft;
       const leftEdge = Math.min(heldLeft, powerLeft, drawLabel.getBoundingClientRect().left);
       if (discRight <= rightLimit - 4 && leftEdge >= leftNeed) break;
@@ -1835,17 +1835,6 @@
         if (font < 8) break;
       }
     }
-    if (log) {
-      const logTop = log.getBoundingClientRect().top;
-      const heldCard = document.querySelector(".held .card") || document.querySelector(".held-slot");
-      const bottoms = [drawCard, discCard, drawLabel, discLabel, heldCard]
-        .filter(Boolean)
-        .map((el) => el.getBoundingClientRect())
-        .filter((box) => box.left < logRight - 2 && box.width > 0)
-        .map((box) => box.bottom);
-      const shift = bottoms.length ? Math.max(0, Math.ceil(Math.max(...bottoms) - logTop + 6)) : 0;
-      root.style.setProperty("--log-shift", shift + "px");
-    }
   }
 
   function centerDrawDeck() {
@@ -1860,18 +1849,16 @@
     const dy = (tableBox.top + tableBox.height / 2) - (cardBox.top + cardBox.height / 2);
     stage.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))";
 
-    const log = document.querySelector(".mini-log");
     const title = $("title");
     const held = document.querySelector(".held");
     const power = document.querySelector(".drawn-power");
     const disc = document.querySelector("#discard-pile .card");
     if (!held || !disc) return;
     const mobile = viewportSize().w <= 700;
-    const logRight = log ? log.getBoundingClientRect().right : tableBox.left;
     const titleRoom = (title ? title.offsetHeight : 16) + (mobile ? 12 : 16);
     const powerLeft = power && power.textContent ? power.getBoundingClientRect().left : held.getBoundingClientRect().left;
     const leftEdge = Math.min(held.getBoundingClientRect().left, powerLeft);
-    const need = logRight + titleRoom;
+    const need = tableBox.left + titleRoom;
     if (leftEdge >= need) return;
     const room = tableBox.right - 4 - disc.getBoundingClientRect().right;
     const shift = Math.min(need - leftEdge, Math.max(0, room));
@@ -1898,16 +1885,15 @@
     const heldBox = held.getBoundingClientRect();
     const midBox = mid.getBoundingClientRect();
     const appBox = app.getBoundingClientRect();
-    // rotate(-90deg) keeps the layout box, so shift it until the painted text sits just right of the log.
+    const tableBox = $("table").getBoundingClientRect();
+    // rotate(-90deg) keeps the layout box, so shift it until the painted text sits on the left edge.
     let centerY = heldBox.top + heldBox.height / 2;
     const half = textW / 2;
     if (centerY - half < midBox.top + 2) centerY = midBox.top + 2 + half;
     if (centerY + half > midBox.bottom - 2) centerY = midBox.bottom - 2 - half;
 
-    const log = document.querySelector(".mini-log");
-    const logRight = log ? log.getBoundingClientRect().right : midBox.left;
-    let visualLeft = Math.max(midBox.left, logRight) + gap;
-    if (visualLeft + textH > heldBox.left - gap) visualLeft = Math.max(logRight + 2, heldBox.left - gap - textH);
+    let visualLeft = tableBox.left + gap;
+    if (visualLeft + textH > heldBox.left - gap) visualLeft = Math.max(tableBox.left + 2, heldBox.left - gap - textH);
     const layoutLeft = visualLeft - textW / 2 + textH / 2;
     const layoutTop = centerY - textH / 2;
     title.style.left = (layoutLeft - appBox.left) + "px";
@@ -3384,7 +3370,6 @@
         log.appendChild(line);
       });
     });
-
     const midBand = document.createElement("div");
     midBand.className = "mid-band";
     table.appendChild(midBand);
@@ -3400,6 +3385,7 @@
     centerDrawDeck();
     alignCardColumns();
     placeTitle();
+    log.scrollTop = log.scrollHeight;
 
     if (game.phase === "roundEnd" || game.phase === "gameEnd") {
       const end = document.createElement("div");
