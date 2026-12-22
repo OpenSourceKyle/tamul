@@ -224,11 +224,6 @@
       overflow: visible;
       position: relative;
     }
-    #table.ended {
-      grid-template-columns: var(--log-w) minmax(0, 1fr);
-      grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto;
-    }
-
     .opponents {
       grid-column: 1 / -1;
       grid-row: 1;
@@ -261,6 +256,10 @@
       font-weight: 700;
       letter-spacing: 0.03em;
     }
+    .pid-0 { color: #1f6aa5; }
+    .pid-1 { color: #b85c38; }
+    .pid-2 { color: #2f7d4a; }
+    .pid-3 { color: #6d4c9a; }
     .seat .meta {
       font-size: calc(11px * var(--ui));
       color: var(--muted);
@@ -491,7 +490,6 @@
     .mini-log .log-who {
       margin-top: 5px;
       font-weight: 700;
-      color: var(--ink);
     }
     .mini-log .log-who:first-child { margin-top: 0; }
     .mini-log div {
@@ -640,12 +638,6 @@
       bottom: auto;
       top: calc(100% + 3px);
     }
-    @media (max-width: 700px) {
-      .center-stage .pile .label {
-        bottom: auto;
-        top: calc(100% + 3px);
-      }
-    }
 
     .info-bubble-btn {
       display: inline-flex;
@@ -673,17 +665,6 @@
     }
     .info-box[hidden] { display: none; }
     .modal li.sub { margin-left: 18px; }
-
-    .end-panel {
-      grid-column: 1 / -1;
-      grid-row: 4;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .end-panel .totals { font-size: 13px; }
-    .end-actions { display: flex; justify-content: center; gap: 8px; }
 
     /* Overlays */
     .overlay {
@@ -839,6 +820,10 @@
       --face: #f2f2f2;
       --overlay: rgba(28, 28, 28, 0.72);
     }
+    html.dark .pid-0 { color: #7eb6e0; }
+    html.dark .pid-1 { color: #e0a06a; }
+    html.dark .pid-2 { color: #7dcea0; }
+    html.dark .pid-3 { color: #c3a6e8; }
     html.dark .card.face-up { color: var(--face); }
     html.dark .card.red { color: #e07a6a; }
     html.dark #table[data-stage="turn"] .draw-pile .card.clickable {
@@ -1632,15 +1617,13 @@
     const handCount = human && human.hand.length ? human.hand.length : 4;
     const humanCols = handCount > 4 ? 3 : 2;
     const humanRows = Math.max(2, Math.ceil(handCount / humanCols));
-    const ended = Boolean(game && (game.phase === "roundEnd" || game.phase === "gameEnd"));
     const aspect = 68 / 96;
 
     const padX = mobile ? 8 : Math.max(12, Math.round(vw * 0.018));
     const padY = mobile ? 8 : Math.max(10, Math.round(vh * 0.014));
     const header = mobile ? 42 : 52;
-    const endH = ended ? (mobile ? 72 : 88) : 0;
     const availW = Math.max(280, vw - padX * 2);
-    const availH = Math.max(360, vh - header - padY * 2 - endH);
+    const availH = Math.max(360, vh - header - padY * 2);
 
     const sideW = Math.round(Math.max(mobile ? 96 : 132, Math.min(availW * (mobile ? 0.26 : 0.2), mobile ? 118 : 210)));
     const logW = Math.round(mobile
@@ -1758,7 +1741,7 @@
         (tableCx - leftLimit - 6 - stageGap) / 1.5
       )
     );
-    const labelRoom = mobile ? 18 : 6;
+    const labelRoom = 6;
     const midMaxH = Math.max(52, midZone.clientHeight - labelRoom);
     let sharedH = Math.min(
       humanCards.h,
@@ -1989,6 +1972,7 @@
   function logGroups() {
     if (!game || !game.log) return [];
     return game.players.map((p) => ({
+      pid: p.id,
       name: logName(p),
       entries: game.log[p.id] || []
     })).filter((group) => group.entries.length);
@@ -3234,8 +3218,6 @@
       return;
     }
     table.dataset.stage = game.phase;
-    table.classList.toggle("ended", game.phase === "roundEnd" || game.phase === "gameEnd");
-
     const opponents = document.createElement("div");
     opponents.className = "opponents zone-ai";
     game.players.filter((p) => !p.human).forEach((p) => opponents.appendChild(seatEl(p, extra)));
@@ -3353,6 +3335,11 @@
       actions.appendChild(btn(t("endTurn"), onEndTurn, false, "end"));
     } else if (game.phase === "mariel" && game.marielActive && !game.marielDone) {
       actions.appendChild(btn(t("pass"), onMarielPass, false, "skip"));
+    } else if (game.phase === "roundEnd") {
+      actions.appendChild(btn(t("nextRound"), async () => {
+        game.round += 1;
+        await startRound();
+      }, false, "next"));
     }
     if (canUndo()) actions.appendChild(btn(t("undo"), onUndo, false, "undo"));
     const dock = document.createElement("div");
@@ -3364,11 +3351,14 @@
       dock.appendChild(result);
       const totals = document.createElement("div");
       totals.className = "totals";
-      totals.innerHTML = game.players.map((p, i) => {
+      game.players.forEach((p, i) => {
         const tot = game.lastTotals[i];
         const add = game.lastRoundScores ? game.lastRoundScores[i] : 0;
-        return p.name + ": " + t("total") + " " + tot + " → +" + add;
-      }).join("<br>");
+        const line = document.createElement("div");
+        line.className = "pid-" + p.id;
+        line.textContent = p.name + ": " + t("total") + " " + tot + " → +" + add;
+        totals.appendChild(line);
+      });
       dock.appendChild(totals);
     }
     dock.appendChild(actions);
@@ -3387,7 +3377,7 @@
     log.id = "mini-log";
     logGroups().forEach((group) => {
       const who = document.createElement("div");
-      who.className = "log-who";
+      who.className = "log-who pid-" + group.pid;
       who.textContent = group.name;
       log.appendChild(who);
       group.entries.forEach((entry) => {
@@ -3412,21 +3402,6 @@
     alignCardColumns();
     placeTitle();
     log.scrollTop = log.scrollHeight;
-
-    if (game.phase === "roundEnd" || game.phase === "gameEnd") {
-      const end = document.createElement("div");
-      end.className = "end-panel";
-      const row = document.createElement("div");
-      row.className = "end-actions";
-      if (game.phase === "roundEnd") {
-        row.appendChild(btn(t("nextRound"), async () => {
-          game.round += 1;
-          await startRound();
-        }, false, "next"));
-      }
-      end.appendChild(row);
-      table.appendChild(end);
-    }
   }
 
   function seatEl(player, extra) {
@@ -3439,7 +3414,7 @@
     if (game.thinkingId === player.id) seat.classList.add("thinking");
 
     const who = document.createElement("div");
-    who.className = "who";
+    who.className = "who pid-" + player.id;
     who.textContent = player.name + " - " + player.score + (game.thinkingId === player.id ? " · " + t("thinking") : "");
     seat.appendChild(who);
 
