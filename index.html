@@ -1,0 +1,3608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Tamul</title>
+  <style>
+    /* ------------------------------------------------------------------
+       Minimal 2048-like presentation: light field, CSS cards, no chrome.
+       ------------------------------------------------------------------ */
+    :root {
+      --bg: #faf8ef;
+      --ink: #776e65;
+      --muted: #bbada0;
+      --line: #d8cfc4;
+      --card: #fffdf8;
+      --back: #8f7a66;
+      --back-inner: #a89078;
+      --accent: #edc22e;
+      --hot: #f2b179;
+      --danger: #c0392b;
+      --ok: #3d8b6e;
+      --shadow: 0 1px 3px rgba(119, 110, 101, 0.18);
+      --hover: #eee4da;
+      --chip: #eee4da;
+      --face: #2c2c2c;
+      --overlay: rgba(250, 248, 239, 0.72);
+      --card-w: 68px;
+      --card-h: 96px;
+      --ai-card-w: 68px;
+      --ai-card-h: 96px;
+      --mid-card-w: 68px;
+      --mid-card-h: 96px;
+      --human-card-w: 68px;
+      --human-card-h: 96px;
+      --gap: 8px;
+      --side-w: 140px;
+      --score-w: 110px;
+      --log-w: 140px;
+      --ui: 1;
+      --radius: 6px;
+      --ease: 280ms ease;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Clear Sans", "Helvetica Neue", Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+      overflow: auto;
+    }
+
+    #app {
+      width: 100%;
+      min-height: 100dvh;
+      padding: calc(10px * var(--ui)) calc(12px * var(--ui)) calc(10px * var(--ui));
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Tiny corner controls — the only chrome besides the board. */
+    .icon-btn {
+      position: absolute;
+      top: 14px;
+      width: 28px;
+      height: 28px;
+      border: 1.5px solid var(--muted);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 25px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .icon-btn:hover { background: var(--hover); }
+    #btn-info { left: 14px; font-style: italic; font-family: Georgia, serif; }
+    #btn-lang { left: 58px; font-size: 16px; line-height: 25px; padding: 0; }
+    #btn-theme { left: 102px; font-size: 15px; line-height: 24px; }
+    #lang-menu {
+      position: absolute;
+      top: 48px;
+      left: 14px;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 132px;
+      padding: 6px;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    #lang-menu[hidden] { display: none; }
+    #lang-menu button {
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+    #lang-menu button:hover { background: var(--hover); }
+    #lang-menu button.on { background: #8f7a66; color: #f9f6f2; }
+    #btn-settings { right: 14px; font-size: 15px; }
+    #btn-new {
+      position: absolute;
+      top: 14px;
+      right: 64px;
+      height: 28px;
+      padding: 0 10px;
+      border: 1.5px solid var(--muted);
+      border-radius: 14px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #btn-new:hover { background: var(--hover); }
+
+    h1 {
+      text-align: center;
+      font-size: calc(28px * var(--ui));
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin: 2px 36px calc(8px * var(--ui));
+    }
+
+    #status { display: none; }
+
+    .mid-band {
+      grid-column: 1;
+      grid-row: 2;
+      min-width: 0;
+      min-height: 0;
+      pointer-events: none;
+    }
+    .player-band {
+      grid-column: 1;
+      grid-row: 3;
+      display: grid;
+      align-items: center;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+    }
+    .player-row {
+      display: block;
+      position: relative;
+      min-height: 0;
+      height: 100%;
+      width: 100%;
+      max-width: 100%;
+    }
+    .play-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+      width: var(--dock-w, 132px);
+      max-width: var(--dock-w, 132px);
+      height: 100%;
+    }
+    .hint {
+      min-height: 20px;
+      text-align: left;
+      font-size: calc(13px * var(--ui));
+      line-height: 1.3;
+      padding: 0;
+      transition: opacity 240ms ease, transform 240ms ease;
+    }
+    .hint.empty { opacity: 0; }
+    .hint.leave { opacity: 0; transform: translateY(-4px); }
+    .hint.enter { animation: hint-in 280ms ease both; }
+    @keyframes hint-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    #table {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--log-w);
+      grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
+      gap: calc(8px * var(--ui));
+      overflow: visible;
+      position: relative;
+    }
+    #table.ended {
+      grid-template-columns: minmax(0, 1fr) var(--log-w);
+      grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto;
+    }
+
+    .opponents {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: calc(12px * var(--ui));
+      flex-wrap: nowrap;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .seat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      margin: 0 auto;
+      padding: 8px 8px 6px;
+      border-radius: 8px;
+      transition: background var(--ease), box-shadow var(--ease);
+    }
+    .seat.active {
+      background: rgba(237, 194, 46, 0.18);
+      box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+    .seat .who {
+      font-size: calc(12px * var(--ui));
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .seat .meta {
+      font-size: calc(11px * var(--ui));
+      color: var(--muted);
+    }
+    .seat.thinking .who::after {
+      content: " · ";
+    }
+
+    .hand {
+      display: grid;
+      grid-template-columns: repeat(2, var(--card-w));
+      gap: var(--gap);
+      justify-content: center;
+    }
+    .hand.wide {
+      grid-template-columns: repeat(3, var(--card-w));
+    }
+    .hand.stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .hand.stack .card + .card {
+      margin-top: calc(var(--hand-step-y, 18px) - var(--card-h));
+    }
+
+    .piles {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: calc(28px * var(--ui));
+      margin: 4px 0;
+    }
+    .pile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .pile .label {
+      font-size: calc(10px * var(--ui));
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .pile .slot {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--radius);
+    }
+    .pile.clickable, .pile.clickable .card { cursor: pointer; }
+    .pile.clickable .card:hover { transform: translateY(-2px); }
+
+    /* CSS-only playing cards */
+    .card {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--radius);
+      position: relative;
+      user-select: none;
+      transition: transform var(--ease), box-shadow var(--ease), opacity var(--ease);
+      box-shadow: var(--shadow);
+    }
+    .card.face-down {
+      background:
+        repeating-linear-gradient(
+          45deg,
+          var(--back) 0 6px,
+          var(--back-inner) 6px 12px
+        );
+      border: 2px solid #6f5d4d;
+    }
+    .card.face-down::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1.5px solid rgba(255, 253, 248, 0.35);
+      border-radius: 4px;
+    }
+    .card.face-up {
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      color: var(--face);
+    }
+    .card.red { color: #c0392b; }
+    .card .rank {
+      position: absolute;
+      top: calc(var(--card-h) * 0.05);
+      left: calc(var(--card-w) * 0.09);
+      font-size: calc(var(--card-w) * 0.22);
+      font-weight: 700;
+      line-height: 1;
+    }
+    .card .suit {
+      position: absolute;
+      top: calc(var(--card-h) * 0.23);
+      left: calc(var(--card-w) * 0.10);
+      font-size: calc(var(--card-w) * 0.19);
+      line-height: 1;
+    }
+    .card .pip {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(var(--card-w) * 0.41);
+    }
+    .card.empty {
+      background: transparent;
+      border: 1.5px dashed var(--line);
+      box-shadow: none;
+    }
+    .card.clickable { cursor: pointer; }
+    .card.clickable:hover { transform: translateY(-3px); }
+    .card.clickable:not(.selected):not(.peek):not(.drop-hover) {
+      box-shadow:
+        var(--shadow),
+        0 0 0 2px var(--click-ring, transparent),
+        0 0 8px var(--click-glow, transparent);
+    }
+    .card.empty.clickable:not(.selected):not(.peek):not(.drop-hover) {
+      box-shadow:
+        0 0 0 2px var(--click-ring, transparent),
+        0 0 8px var(--click-glow, transparent);
+    }
+    #table[data-stage="turn"] .draw-pile .card.clickable {
+      --click-ring: rgba(79, 134, 166, 0.9);
+      --click-glow: rgba(79, 134, 166, 0.28);
+    }
+    #table[data-stage="turn"] #discard-pile .card.clickable {
+      --click-ring: rgba(196, 132, 60, 0.9);
+      --click-glow: rgba(196, 132, 60, 0.28);
+    }
+    #table[data-stage="drawn"] .zone-human .card.clickable,
+    #table[data-stage="takeDiscard"] .zone-human .card.clickable {
+      --click-ring: rgba(196, 132, 60, 0.9);
+      --click-glow: rgba(196, 132, 60, 0.28);
+    }
+    #table[data-stage="peekOwn"] .zone-human .card.clickable {
+      --click-ring: rgba(61, 139, 110, 0.92);
+      --click-glow: rgba(61, 139, 110, 0.28);
+    }
+    #table[data-stage="peekOpp"] .zone-ai .card.clickable,
+    #table[data-stage="kingLook"] .zone-ai .card.clickable,
+    #table[data-stage="swap"] .card.clickable,
+    #table[data-stage="kingSwap"] .card.clickable {
+      --click-ring: rgba(107, 91, 149, 0.92);
+      --click-glow: rgba(107, 91, 149, 0.28);
+    }
+    #table[data-stage="mariel"] .zone-human .card.clickable {
+      --click-ring: rgba(237, 194, 46, 0.95);
+      --click-glow: rgba(237, 194, 46, 0.32);
+    }
+    .card.selected {
+      box-shadow: 0 0 0 2px var(--accent);
+      transform: translateY(-3px);
+    }
+    .card.peek {
+      box-shadow: 0 0 0 2px var(--ok);
+    }
+    .card.dealing {
+      animation: deal-in 320ms ease both;
+    }
+    .card.flipping {
+      animation: flip 360ms ease;
+    }
+    .card.discarding {
+      animation: to-discard 320ms ease;
+    }
+
+    @keyframes deal-in {
+      from { opacity: 0; transform: translateY(-16px) scale(0.92); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes flip {
+      0% { transform: rotateY(0); }
+      50% { transform: rotateY(90deg); }
+      100% { transform: rotateY(0); }
+    }
+    @keyframes to-discard {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .held {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: var(--card-w);
+      height: var(--card-h);
+      min-height: var(--card-h);
+    }
+    .held-slot {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--radius);
+      border: 1.5px dashed var(--line);
+      background: color-mix(in srgb, var(--muted) 28%, transparent);
+      box-sizing: border-box;
+    }
+    .held .card { animation: deal-in 280ms ease both; }
+    .held .card.draggable { cursor: grab; touch-action: none; }
+    .card.dragging { opacity: 0.35; }
+    .card.drop-hover { box-shadow: 0 0 0 2px var(--ok); }
+    .pile.drop-hover .slot { box-shadow: 0 0 0 2px var(--ok); border-radius: var(--radius); }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 30;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.04);
+    }
+
+    .mini-log {
+      grid-column: 2;
+      grid-row: 2 / 4;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      overflow: auto;
+      font-size: calc(11px * var(--ui));
+      line-height: 1.35;
+      color: var(--muted);
+      text-align: left;
+      padding: 2px 4px 4px;
+    }
+    .mini-log .log-round {
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .mini-log .log-who {
+      margin-top: 5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .mini-log .log-who:first-child { margin-top: 0; }
+    .mini-log .log-round + .log-who { margin-top: var(--log-shift, 0px); }
+    .mini-log div {
+      white-space: normal;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      min-height: 0;
+    }
+    .actions button, .modal button, .end-actions button, .scores button {
+      border: none;
+      background: #8f7a66;
+      color: #f9f6f2;
+      font: inherit;
+      font-size: calc(13px * var(--ui));
+      font-weight: 700;
+      padding: calc(8px * var(--ui)) calc(14px * var(--ui));
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .actions button:hover, .modal button:hover, .end-actions button:hover, .scores button:hover {
+      filter: brightness(1.08);
+    }
+    .actions button.play, .end-actions button.play, .actions button.end { background: #3d8b6e; }
+    .actions button.draw { background: #4f86a6; }
+    .actions button.take, .actions button.swap { background: #c4843c; }
+    .actions button.power { background: #6b5b95; }
+    .actions button.discard { background: #8f7a66; }
+    .actions button.tamul { background: var(--danger); }
+    .actions button.skip, .actions button.ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid var(--muted);
+    }
+    .actions button.next, .end-actions button.next { background: #d4a017; color: #3d3428; }
+    .actions button.new, .end-actions button.new, .scores button.new, .modal button.new {
+      background: #776e65;
+    }
+    .actions button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .zone-ai {
+      --card-w: var(--ai-card-w);
+      --card-h: var(--ai-card-h);
+      --gap: calc(var(--ai-card-w) * 0.12);
+    }
+    .zone-mid,
+    .center-stage {
+      --card-w: var(--mid-card-w);
+      --card-h: var(--mid-card-h);
+      --gap: calc(var(--mid-card-w) * 0.12);
+    }
+    .center-stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      width: 100%;
+      max-width: 100%;
+      align-items: center;
+      gap: calc(14px * var(--ui));
+      z-index: 3;
+      pointer-events: none;
+    }
+    .center-stage .pile,
+    .center-stage .held,
+    .center-stage .drawn-power {
+      pointer-events: auto;
+    }
+    .draw-left {
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-end;
+      gap: calc(8px * var(--ui));
+      min-width: 0;
+    }
+    .center-stage .pile {
+      position: relative;
+    }
+    .center-stage .pile .label {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .draw-right {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+    }
+    .zone-human {
+      --card-w: var(--human-card-w);
+      --card-h: var(--human-card-h);
+      --gap: calc(var(--human-card-w) * 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: 50%;
+      left: var(--card-axis, 50%);
+      transform: translate(-50%, -50%);
+    }
+    .mid-piles-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      justify-content: center;
+      gap: calc(10px * var(--ui));
+      position: relative;
+      width: 100%;
+    }
+    .mid-main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .mid-spacer, .drawn-power { width: auto; min-width: 0; }
+    .drawn-power {
+      position: static;
+      width: max-content;
+      max-width: 132px;
+      font-size: calc(10px * var(--ui));
+      line-height: 1.3;
+      color: var(--muted);
+      text-align: right;
+    }
+    .drawn-power:empty { display: none; }
+    @media (max-width: 700px) {
+      .center-stage .pile .label {
+        bottom: auto;
+        top: calc(100% + 3px);
+      }
+      .drawn-power { max-width: 68px; }
+    }
+
+    .info-bubble-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      margin-left: 6px;
+      border: 1.5px solid var(--muted);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ink);
+      font: italic 700 11px/1 Georgia, serif;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .info-box {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      background: var(--card);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .info-box[hidden] { display: none; }
+    .modal li.sub { margin-left: 18px; }
+
+    .end-panel {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .end-panel .totals { font-size: 13px; }
+    .end-actions { display: flex; justify-content: center; gap: 8px; }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      position: relative;
+      width: min(420px, 100%);
+      max-height: min(86vh, 640px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      padding: 0;
+      box-shadow: 0 8px 28px rgba(119, 110, 101, 0.16);
+    }
+    .modal-scroll {
+      overflow: auto;
+      padding: 18px 44px 16px 18px;
+      max-height: min(86vh, 640px);
+    }
+    .modal h2 {
+      font-size: 18px;
+      margin-bottom: 12px;
+      padding-right: 28px;
+    }
+    .modal button.modal-x {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--muted);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .modal button.modal-x:hover { background: var(--hover); filter: none; }
+    .modal h3 {
+      font-size: 13px;
+      margin: 12px 0 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .modal p, .modal li {
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .modal ul { padding-left: 18px; }
+    .modal .close, .modal .new {
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .langs, .seg {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .langs button, .seg button {
+      background: var(--chip);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .langs button.on, .seg button.on {
+      background: #8f7a66;
+      color: #f9f6f2;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    input[type="range"] { width: 100%; accent-color: #8f7a66; }
+    .slider-dots {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 7px;
+      margin-top: -2px;
+    }
+    .slider-dots i {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--muted);
+      display: block;
+    }
+    .slider-dots i.on { background: var(--ink); }
+    .toggle {
+      width: 42px;
+      height: 24px;
+      border-radius: 12px;
+      background: var(--muted);
+      position: relative;
+      cursor: pointer;
+      border: none;
+    }
+    .toggle.on { background: var(--ok); }
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: left var(--ease);
+    }
+    .toggle.on::after { left: 21px; }
+
+    html.dark {
+      --bg: #2c2c2c;
+      --ink: #ececec;
+      --muted: #a0a0a0;
+      --line: #555555;
+      --card: #383838;
+      --back: #5e5e5e;
+      --back-inner: #6e6e6e;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+      --hover: #3a3a3a;
+      --chip: #3a3a3a;
+      --face: #f2f2f2;
+      --overlay: rgba(28, 28, 28, 0.72);
+    }
+    html.dark .card.face-up { color: var(--face); }
+    html.dark .card.red { color: #e07a6a; }
+    html.dark #table[data-stage="turn"] .draw-pile .card.clickable {
+      --click-ring: rgba(110, 168, 204, 0.95);
+      --click-glow: rgba(110, 168, 204, 0.34);
+    }
+    html.dark #table[data-stage="turn"] #discard-pile .card.clickable,
+    html.dark #table[data-stage="drawn"] .zone-human .card.clickable,
+    html.dark #table[data-stage="takeDiscard"] .zone-human .card.clickable {
+      --click-ring: rgba(224, 164, 96, 0.95);
+      --click-glow: rgba(224, 164, 96, 0.34);
+    }
+    html.dark #table[data-stage="peekOwn"] .zone-human .card.clickable {
+      --click-ring: rgba(90, 176, 142, 0.95);
+      --click-glow: rgba(90, 176, 142, 0.34);
+    }
+    html.dark #table[data-stage="peekOpp"] .zone-ai .card.clickable,
+    html.dark #table[data-stage="kingLook"] .zone-ai .card.clickable,
+    html.dark #table[data-stage="swap"] .card.clickable,
+    html.dark #table[data-stage="kingSwap"] .card.clickable {
+      --click-ring: rgba(164, 146, 206, 0.95);
+      --click-glow: rgba(164, 146, 206, 0.34);
+    }
+    html.dark #table[data-stage="mariel"] .zone-human .card.clickable {
+      --click-ring: rgba(237, 194, 46, 0.98);
+      --click-glow: rgba(237, 194, 46, 0.36);
+    }
+
+    #fly {
+      position: fixed;
+      z-index: 15;
+      pointer-events: none;
+      transition: left 500ms ease, top 500ms ease, width 500ms ease, height 500ms ease;
+    }
+    #table.moving { pointer-events: none; }
+    #table.moving .card.clickable {
+      box-shadow: var(--shadow);
+    }
+    #fly .card { width: 100%; height: 100%; }
+    input[type="range"]:disabled { opacity: 0.4; cursor: default; }
+    .think-block.off { opacity: 0.45; }
+    .actions button.cancel,
+    .actions button.undo {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid var(--muted);
+    }
+
+    @media (max-width: 700px) {
+      html, body { height: 100%; height: 100dvh; }
+      #app {
+        width: 100%;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: 8px 8px 8px;
+      }
+      h1 { font-size: 20px; margin: 0 132px 4px; }
+      #btn-new { top: 8px; right: 66px; height: 26px; font-size: 10px; padding: 0 8px; }
+      .icon-btn { top: 8px; }
+      #lang-menu { top: 40px; left: 8px; }
+      .play-dock { gap: 4px; }
+      .hint { min-height: 16px; }
+      #table { gap: 4px; }
+      .zone-ai {
+        min-height: 0;
+        align-content: center;
+        align-items: center;
+      }
+      .zone-ai .seat { padding: 4px; gap: 3px; }
+      .zone-ai .card.face-down::after { inset: 5px; }
+      .zone-mid .piles { gap: calc(18px * var(--ui)); margin: 0; }
+      .zone-mid { gap: 4px; }
+      .zone-human { min-height: 0; }
+      .actions { min-height: 0; }
+      .actions button { padding: calc(8px * var(--ui)) calc(8px * var(--ui)); font-size: calc(12px * var(--ui)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <button class="icon-btn" id="btn-info" type="button" aria-label="info">i</button>
+    <button class="icon-btn" id="btn-lang" type="button" aria-label="language" aria-haspopup="listbox" aria-expanded="false"></button>
+    <button class="icon-btn" id="btn-theme" type="button" aria-label="theme">☾</button>
+    <div id="lang-menu" hidden role="listbox"></div>
+    <button id="btn-new" type="button">New game</button>
+    <button class="icon-btn" id="btn-settings" type="button" aria-label="settings">⚙</button>
+    <h1>Tamul</h1>
+    <div id="status"></div>
+    <div id="table"></div>
+  </div>
+
+  <div class="overlay" id="info-overlay">
+    <div class="modal" id="info-modal"></div>
+  </div>
+  <div class="overlay" id="settings-overlay">
+    <div class="modal" id="settings-modal"></div>
+  </div>
+  <div id="fly" hidden></div>
+
+  <script>
+  /* ======================================================================
+     Tamul — Tamalou / Cabo / Dutch hybrid.
+     Single-file, no assets. All text is localized (en / es / pt).
+     ====================================================================== */
+
+  const STORE_KEY = "tamul-settings";
+  const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+  const SUITS = [
+    { id: "S", glyph: "♠", red: false },
+    { id: "H", glyph: "♥", red: true },
+    { id: "D", glyph: "♦", red: true },
+    { id: "C", glyph: "♣", red: false }
+  ];
+
+  /* ---------- i18n ----------------------------------------------------- */
+  const I18N = {
+    en: {
+      langName: "English",
+      you: "You",
+      ai: "AI",
+      draw: "Draw",
+      discard: "Discard",
+      swap: "Swap",
+      usePower: "Use power",
+      takeDiscard: "Take discard",
+      tamul: "Tamul!",
+      ready: "Ready",
+      play: "Play",
+      skip: "Skip",
+      cancel: "Cancel",
+      undo: "Undo",
+      endTurn: "End Turn!",
+      nextRound: "Next round",
+      newGame: "New game",
+      thinking: "Thinking…",
+      settings: "Settings",
+      language: "Language",
+      thinkTime: "AI thinking time",
+      moveTime: "Card move speed",
+      strategy: "AI strategy",
+      aggressive: "Aggressive",
+      friendly: "Friendly",
+      mariel: "Mariel's Rules",
+      players: "Players",
+      darkMode: "Dark / light mode",
+      close: "Close",
+      thinkHelp: "When Mariel's Rules are on, the AI waits this long before throwing a matching card. That pause lets you throw first if you have the same rank.",
+      moveHelp: "How long a card takes to move to the discard. No other action is accepted while that move is playing.",
+      strategyHelp: "Friendly plays safer: fewer risky peeks and swaps, and less likely to call Tamul or gamble on a match. Aggressive hunts low cards, peeks and swaps more, calls Tamul earlier, and tries matching discards more often.",
+      howTo: "How to play",
+      turnOptions: "Turn options",
+      cardPowers: "Card powers",
+      scoring: "Scoring",
+      marielRules: "Mariel's Rules",
+      houseRules: "House rules",
+      seconds: "s",
+      score: "Score",
+      round: "Round",
+      peekBottom: "Memorize your two top cards, then tap Play.",
+      yourTurn: "Your turn — draw, take the discard, or call Tamul.",
+      drawnHint: "Swap a card, use this card's power, or discard.",
+      drawnAfterPower: "Swap, discard, or end your turn.",
+      swapHint: "Choose a card to replace with the drawn card.",
+      afterSwapPower: "Use this card's power, or end your turn.",
+      endTurnHint: "Tap End Turn when you are finished.",
+      takeHint: "Choose a card to replace with the discard.",
+      logDrew: "{name} drew",
+      logDrewCard: "{name} drew {card}",
+      logSwapped: "{name} swapped",
+      logSwappedFor: "{name} swapped {out} x {in}",
+      logDiscarded: "{name} discarded {card}",
+      logTook: "{name} took {card}",
+      logPower: "{name} used a power",
+      logTamul: "{name} called Tamul",
+      logMatchOk: "{name} matched {card}",
+      logMatchFail: "{name} missed a match",
+      powerPeekOwn: "Peek at one of your cards.",
+      powerPeekOpp: "Peek at one opponent card.",
+      powerSwap: "Blindly swap with an opponent.",
+      powerKing: "Look at an opponent card, then you may swap.",
+      peekOwn: "Peek at one of your cards.",
+      peekOpp: "Peek at one opponent card.",
+      swapBlind: "Swap one of your cards with one opponent card.",
+      kingLook: "Look at one opponent card.",
+      kingSwap: "Optionally swap any two cards, or skip.",
+      pickSecond: "Now pick the second card to swap.",
+      marielHint: "Same value? Tap one of your cards to throw it.",
+      aiTurn: "{name} is playing…",
+      calledTamul: "{name} called Tamul!",
+      finalTurn: "Final turn — {name}",
+      matchOk: "{name} matched and discarded.",
+      matchFail: "{name} missed and drew a penalty card.",
+      roundOver: "Round over",
+      gameOver: "Game over",
+      wins: "{name} wins",
+      callerZero: "Caller scores 0",
+      callerPenalty: "Caller takes +10",
+      total: "Total",
+      emptyPile: "Deck reshuffled.",
+      cannotTamul: "Tamul is only available on your turn, before acting.",
+      rulesTurns: [
+        "Draw from the deck, look at the card, then swap it with one of yours, discard it, or use its power. Using a power does not discard the card. You may still swap or discard before ending the turn.",
+        "Take the top discard. You must replace one of your cards with it.",
+        "Call Tamul instead of acting, if you believe your total is 5 or less."
+      ],
+      rulesPowers: [
+        "After drawing from the deck, you may use that card's power without discarding it. Using a power is optional. You may swap or discard afterward. The drawn card is discarded when the turn ends, then everyone may try to throw a match.",
+        "7 or 8: peek at one of your own cards.",
+        "9 or 10: peek at one opponent card.",
+        "Jack or Queen: blindly swap one of your cards with one opponent card.",
+        "Black King (♠ ♣): look at one opponent card, then optionally swap any two cards.",
+        "Red Kings have no power."
+      ],
+      rulesScore: [
+        "Ace = 1, 2–10 = face value, Jack/Queen = 10, black King = 15, red King = 0.",
+        "After Tamul, every other player gets one final turn.",
+        "The caller scores 0 if their total is ≤ 5 and strictly lowest; otherwise their total + 10.",
+        "Everyone else scores their card total. Scores add up across rounds.",
+        "When any player reaches 100, the game ends. Lowest total wins."
+      ],
+      rulesMariel: [
+        "When a card is discarded face-up, players may throw one face-down card they believe matches that rank.",
+        "A match is complete only when that card is on the discard. A miss stays in hand and that player draws a face-down penalty card.",
+        "Only the first successful throw counts. After that card reaches the discard, nobody else can throw until a new card is discarded. A successful match is itself a new discard."
+      ]
+    },
+    es: {
+      langName: "Español",
+      you: "Tú",
+      ai: "IA",
+      draw: "Robar",
+      discard: "Descartar",
+      swap: "Cambiar",
+      usePower: "Usar poder",
+      takeDiscard: "Tomar descarte",
+      tamul: "¡Tamul!",
+      ready: "Listo",
+      play: "Jugar",
+      skip: "Saltar",
+      cancel: "Cancelar",
+      undo: "Deshacer",
+      endTurn: "¡Fin del turno!",
+      nextRound: "Siguiente ronda",
+      newGame: "Nueva partida",
+      thinking: "Pensando…",
+      settings: "Ajustes",
+      language: "Idioma",
+      thinkTime: "Tiempo de la IA",
+      moveTime: "Velocidad de las cartas",
+      strategy: "Estrategia de la IA",
+      aggressive: "Agresiva",
+      friendly: "Amistosa",
+      mariel: "Reglas de Mariel",
+      players: "Jugadores",
+      darkMode: "Modo oscuro / claro",
+      close: "Cerrar",
+      thinkHelp: "Con las Reglas de Mariel, la IA espera este tiempo antes de lanzar una carta igual. Esa pausa te deja lanzar primero si tienes el mismo valor.",
+      moveHelp: "Cuánto tarda una carta en moverse al descarte. No se acepta otra acción mientras ese movimiento se reproduce.",
+      strategyHelp: "Amistosa juega más seguro: menos miradas y cambios arriesgados, y menos probable que cante Tamul o arriesgue un igual. Agresiva busca cartas bajas, mira y cambia más, canta Tamul antes e intenta más los descartes iguales.",
+      howTo: "Cómo jugar",
+      turnOptions: "Opciones de turno",
+      cardPowers: "Poderes de las cartas",
+      scoring: "Puntuación",
+      marielRules: "Reglas de Mariel",
+      houseRules: "Reglas de la casa",
+      seconds: "s",
+      score: "Puntos",
+      round: "Ronda",
+      peekBottom: "Memoriza tus dos cartas de arriba y pulsa Jugar.",
+      yourTurn: "Tu turno: roba, toma el descarte o canta Tamul.",
+      drawnHint: "Cambia una carta, usa el poder o descarta.",
+      drawnAfterPower: "Cambia, descarta o termina el turno.",
+      swapHint: "Elige una carta para cambiarla por la robada.",
+      afterSwapPower: "Usa el poder de esta carta, o termina el turno.",
+      endTurnHint: "Pulsa Fin del turno cuando hayas terminado.",
+      takeHint: "Elige una carta para cambiarla por el descarte.",
+      logDrew: "{name} robó",
+      logDrewCard: "{name} robó {card}",
+      logSwapped: "{name} cambió",
+      logSwappedFor: "{name} cambió {out} x {in}",
+      logDiscarded: "{name} descartó {card}",
+      logTook: "{name} tomó {card}",
+      logPower: "{name} usó un poder",
+      logTamul: "{name} cantó Tamul",
+      logMatchOk: "{name} acertó {card}",
+      logMatchFail: "{name} falló un empareje",
+      powerPeekOwn: "Mira una de tus cartas.",
+      powerPeekOpp: "Mira una carta de un rival.",
+      powerSwap: "Cambia a ciegas con un rival.",
+      powerKing: "Mira una carta rival y luego puedes cambiar.",
+      peekOwn: "Mira una de tus cartas.",
+      peekOpp: "Mira una carta de un rival.",
+      swapBlind: "Cambia una carta tuya por una de un rival.",
+      kingLook: "Mira una carta de un rival.",
+      kingSwap: "Puedes cambiar dos cartas cualesquiera, o saltar.",
+      pickSecond: "Ahora elige la segunda carta.",
+      marielHint: "¿Mismo valor? Toca una de tus cartas para lanzarla.",
+      aiTurn: "{name} está jugando…",
+      calledTamul: "¡{name} cantó Tamul!",
+      finalTurn: "Turno final — {name}",
+      matchOk: "{name} acertó y descartó.",
+      matchFail: "{name} falló y robó una carta de castigo.",
+      roundOver: "Fin de la ronda",
+      gameOver: "Fin de la partida",
+      wins: "Gana {name}",
+      callerZero: "Quien cantó suma 0",
+      callerPenalty: "Quien cantó suma +10",
+      total: "Total",
+      emptyPile: "Se barajó el descarte.",
+      cannotTamul: "Tamul solo se puede cantar en tu turno, antes de actuar.",
+      rulesTurns: [
+        "Roba del mazo, mira la carta y cámbiala por una tuya, descártala o usa su poder. Usar un poder no descarta la carta. Aún puedes cambiar o descartar antes de terminar el turno.",
+        "Toma el descarte de arriba. Debes cambiar una de tus cartas por esa.",
+        "Canta Tamul en lugar de actuar si crees que tu total es 5 o menos."
+      ],
+      rulesPowers: [
+        "Tras robar del mazo, puedes usar el poder de esa carta sin descartarla. Usarlo es opcional. Después aún puedes cambiar o descartar. La carta robada se descarta al terminar el turno, y entonces todos pueden intentar lanzar una igual.",
+        "7 u 8: mira una de tus cartas.",
+        "9 o 10: mira una carta de un rival.",
+        "J o Q: cambia a ciegas una carta tuya por una de un rival.",
+        "Rey negro (♠ ♣): mira una carta rival y luego puedes cambiar dos cartas cualesquiera.",
+        "Los reyes rojos no tienen poder."
+      ],
+      rulesScore: [
+        "As = 1, 2–10 = su valor, J/Q = 10, rey negro = 15, rey rojo = 0.",
+        "Tras Tamul, cada rival tiene un último turno.",
+        "Quien canta suma 0 si tiene ≤ 5 y es el más bajo en solitario; si no, su total + 10.",
+        "Los demás suman sus cartas. Los puntos se acumulan entre rondas.",
+        "Al llegar alguien a 100, termina la partida. Gana el total más bajo."
+      ],
+      rulesMariel: [
+        "Cuando se descarta una carta boca arriba, los jugadores pueden lanzar una carta boca abajo que crean del mismo valor.",
+        "El acierto solo cuenta cuando esa carta ya está en el descarte. Si falla, se queda la carta y roba un castigo boca abajo.",
+        "Solo cuenta el primer acierto. Cuando esa carta llega al descarte, nadie más puede lanzar hasta que se descarte una carta nueva. Un acierto es a su vez un descarte nuevo."
+      ]
+    },
+    pt: {
+      langName: "Português",
+      you: "Você",
+      ai: "IA",
+      draw: "Comprar",
+      discard: "Descartar",
+      swap: "Trocar",
+      usePower: "Usar poder",
+      takeDiscard: "Pegar descarte",
+      tamul: "Tamul!",
+      ready: "Pronto",
+      play: "Jogar",
+      skip: "Pular",
+      cancel: "Cancelar",
+      undo: "Desfazer",
+      endTurn: "Fim do turno!",
+      nextRound: "Próxima rodada",
+      newGame: "Nova partida",
+      thinking: "Pensando…",
+      settings: "Configurações",
+      language: "Idioma",
+      thinkTime: "Tempo da IA",
+      moveTime: "Velocidade das cartas",
+      strategy: "Estratégia da IA",
+      aggressive: "Agressiva",
+      friendly: "Amigável",
+      mariel: "Regras da Mariel",
+      players: "Jogadores",
+      darkMode: "Modo escuro / claro",
+      close: "Fechar",
+      thinkHelp: "Com as Regras da Mariel, a IA espera este tempo antes de jogar uma carta igual. Essa pausa deixa você jogar primeiro se tiver o mesmo valor.",
+      moveHelp: "Quanto tempo uma carta leva para ir ao descarte. Nenhuma outra ação é aceita enquanto esse movimento acontece.",
+      strategyHelp: "Amigável joga com mais cuidado: menos espiadas e trocas arriscadas, e menos chance de chamar Tamul ou arriscar um igual. Agressiva busca cartas baixas, espia e troca mais, chama Tamul mais cedo e tenta mais os descartes iguais.",
+      howTo: "Como jogar",
+      turnOptions: "Opções do turno",
+      cardPowers: "Poderes das cartas",
+      scoring: "Pontuação",
+      marielRules: "Regras da Mariel",
+      houseRules: "Regras da casa",
+      seconds: "s",
+      score: "Pontos",
+      round: "Rodada",
+      peekBottom: "Memorize suas duas cartas de cima e toque em Jogar.",
+      yourTurn: "Sua vez — compre, pegue o descarte ou chame Tamul.",
+      drawnHint: "Troque uma carta, use o poder ou descarte.",
+      drawnAfterPower: "Troque, descarte ou encerre o turno.",
+      swapHint: "Escolha uma carta para trocar pela comprada.",
+      afterSwapPower: "Use o poder desta carta, ou encerre o turno.",
+      endTurnHint: "Toque em Fim do turno quando terminar.",
+      takeHint: "Escolha uma carta para trocar pelo descarte.",
+      logDrew: "{name} comprou",
+      logDrewCard: "{name} comprou {card}",
+      logSwapped: "{name} trocou",
+      logSwappedFor: "{name} trocou {out} x {in}",
+      logDiscarded: "{name} descartou {card}",
+      logTook: "{name} pegou {card}",
+      logPower: "{name} usou um poder",
+      logTamul: "{name} chamou Tamul",
+      logMatchOk: "{name} acertou {card}",
+      logMatchFail: "{name} errou um par",
+      powerPeekOwn: "Olhe uma das suas cartas.",
+      powerPeekOpp: "Olhe uma carta de um oponente.",
+      powerSwap: "Troque às cegas com um oponente.",
+      powerKing: "Olhe uma carta do oponente e depois pode trocar.",
+      peekOwn: "Olhe uma das suas cartas.",
+      peekOpp: "Olhe uma carta de um oponente.",
+      swapBlind: "Troque uma carta sua por uma de um oponente.",
+      kingLook: "Olhe uma carta de um oponente.",
+      kingSwap: "Você pode trocar quaisquer duas cartas, ou pular.",
+      pickSecond: "Agora escolha a segunda carta.",
+      marielHint: "Mesmo valor? Toque uma das suas cartas para jogá-la.",
+      aiTurn: "{name} está jogando…",
+      calledTamul: "{name} chamou Tamul!",
+      finalTurn: "Turno final — {name}",
+      matchOk: "{name} acertou e descartou.",
+      matchFail: "{name} errou e comprou uma carta de penalidade.",
+      roundOver: "Fim da rodada",
+      gameOver: "Fim do jogo",
+      wins: "{name} vence",
+      callerZero: "Quem chamou marca 0",
+      callerPenalty: "Quem chamou leva +10",
+      total: "Total",
+      emptyPile: "O descarte foi embaralhado.",
+      cannotTamul: "Tamul só pode ser chamado na sua vez, antes de agir.",
+      rulesTurns: [
+        "Compre do monte, olhe a carta e troque-a por uma das suas, descarte-a ou use o poder. Usar o poder não descarta a carta. Você ainda pode trocar ou descartar antes de encerrar a vez.",
+        "Pegue o descarte do topo. Você deve trocar uma das suas cartas por ela.",
+        "Chame Tamul em vez de agir se achar que seu total é 5 ou menos."
+      ],
+      rulesPowers: [
+        "Depois de comprar do monte, você pode usar o poder dessa carta sem descartá-la. Usar o poder é opcional. Depois ainda pode trocar ou descartar. A carta comprada é descartada ao fim da vez, e então todos podem tentar jogar uma igual.",
+        "7 ou 8: olhe uma das suas cartas.",
+        "9 ou 10: olhe uma carta de um oponente.",
+        "Valete ou Dama: troque às cegas uma carta sua por uma de um oponente.",
+        "Rei preto (♠ ♣): olhe uma carta do oponente e depois pode trocar quaisquer duas cartas.",
+        "Reis vermelhos não têm poder."
+      ],
+      rulesScore: [
+        "Ás = 1, 2–10 = valor da carta, Valete/Dama = 10, Rei preto = 15, Rei vermelho = 0.",
+        "Depois de Tamul, cada outro jogador tem um último turno.",
+        "Quem chamou marca 0 se tiver ≤ 5 e for o menor sozinho; senão, o total + 10.",
+        "Os outros marcam a soma das cartas. Os pontos acumulam entre rodadas.",
+        "Quando alguém chega a 100, o jogo acaba. Vence o menor total."
+      ],
+      rulesMariel: [
+        "Quando uma carta é descartada para cima, os jogadores podem jogar uma carta virada que acreditem ter o mesmo valor.",
+        "O acerto só vale quando essa carta já está no descarte. Se errar, a carta fica e o jogador compra uma penalidade virada para baixo.",
+        "Só vale o primeiro acerto. Quando essa carta chega ao descarte, ninguém mais pode jogar até que uma carta nova seja descartada. Um acerto é, por si, um descarte novo."
+      ]
+    }
+  };
+
+  const FLAGS = { en: "🇺🇸", es: "🇲🇽", pt: "🇧🇷" };
+
+  /* Fixed AI names: popular given names in each language, mixed men and women. */
+  const AI_NAMES = {
+    en: ["Jaewook", "Charlie", "Emma"],
+    es: ["Anita", "Víctor", "Alan"],
+    pt: ["Mariel", "João", "Beatriz"]
+  };
+
+  /* Optional house rules. Add a new entry here and the how-to box
+     will list it automatically, along with Mariel's Rules. */
+  const HOUSE_RULES = [
+    { id: "mariel", titleKey: "mariel", itemsKey: "rulesMariel" }
+  ];
+
+  /* ---------- settings ------------------------------------------------- */
+  const defaults = {
+    lang: "es",
+    thinkMs: 3000,
+    moveMs: 500,
+    strategy: "friendly",
+    mariel: false,
+    dark: false,
+    players: 2
+  };
+
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+  function loadSettings() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+      return {
+        lang: I18N[raw.lang] ? raw.lang : defaults.lang,
+        thinkMs: clamp(Number(raw.thinkMs) || defaults.thinkMs, 500, 5000),
+        moveMs: clamp(Number(raw.moveMs) || defaults.moveMs, 200, 1000),
+        strategy: raw.strategy === "aggressive" ? "aggressive" : "friendly",
+        mariel: Boolean(raw.mariel),
+        dark: Boolean(raw.dark),
+        players: [2, 3, 4].includes(Number(raw.players)) ? Number(raw.players) : defaults.players
+      };
+    } catch {
+      return { ...defaults };
+    }
+  }
+
+  function saveSettings() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(settings));
+  }
+
+  let settings = loadSettings();
+  function applyTheme() {
+    document.documentElement.classList.toggle("dark", Boolean(settings.dark));
+    const themeBtn = document.getElementById("btn-theme");
+    if (themeBtn) themeBtn.textContent = settings.dark ? "☀" : "☾";
+  }
+  applyTheme();
+  const t = (key, vars) => {
+    let s = (I18N[settings.lang][key] ?? I18N.es[key] ?? key);
+    if (vars) Object.keys(vars).forEach((k) => { s = s.replace("{" + k + "}", vars[k]); });
+    return s;
+  };
+
+  function say(key, vars) {
+    if (game) game.msg = { key, vars: vars || null };
+  }
+
+  function statusText() {
+    if (!game || !game.msg) return "";
+    const vars = game.msg.vars ? { ...game.msg.vars } : null;
+    if (vars && vars.pid !== undefined && game.players[vars.pid]) {
+      vars.name = game.players[vars.pid].name;
+    }
+    let s = t(game.msg.key, vars);
+    if (game.msg.extraKey) {
+      const extraVars = game.msg.extraVars ? { ...game.msg.extraVars } : null;
+      if (extraVars && extraVars.pid !== undefined && game.players[extraVars.pid]) {
+        extraVars.name = game.players[extraVars.pid].name;
+      }
+      s += " — " + t(game.msg.extraKey, extraVars);
+    }
+    return s;
+  }
+
+  function aiName(id) {
+    const list = AI_NAMES[settings.lang] || AI_NAMES.es;
+    return list[id - 1] || (t("ai") + " " + id);
+  }
+
+  function displayName(player) {
+    return player.human ? t("you") : aiName(player.id);
+  }
+
+  function refreshNames() {
+    if (!game) return;
+    game.players.forEach((p) => { p.name = displayName(p); });
+  }
+
+  /* ---------- helpers -------------------------------------------------- */
+  const $ = (id) => document.getElementById(id);
+  let epoch = 0;
+  function ignoreStale(err) {
+    if (!err || !err.stale) console.error(err);
+  }
+  function run(task) {
+    Promise.resolve(typeof task === "function" ? task() : task).catch(ignoreStale);
+  }
+  const wait = (ms) => new Promise((resolve, reject) => {
+    const started = epoch;
+    setTimeout(() => {
+      if (started !== epoch) {
+        const err = new Error("stale");
+        err.stale = true;
+        reject(err);
+      } else resolve();
+    }, ms);
+  });
+  const shuffle = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
+  function cardValue(card) {
+    if (!card) return 0;
+    if (card.rank === "A") return 1;
+    if (card.rank === "J" || card.rank === "Q") return 10;
+    if (card.rank === "K") return card.red ? 0 : 15;
+    return Number(card.rank);
+  }
+
+  function powerOf(card) {
+    if (!card) return null;
+    if (card.rank === "7" || card.rank === "8") return "peekOwn";
+    if (card.rank === "9" || card.rank === "10") return "peekOpp";
+    if (card.rank === "J" || card.rank === "Q") return "swap";
+    if (card.rank === "K" && !card.red) return "king";
+    return null;
+  }
+
+  function powerLabel(power) {
+    if (power === "peekOwn") return t("powerPeekOwn");
+    if (power === "peekOpp") return t("powerPeekOpp");
+    if (power === "swap") return t("powerSwap");
+    if (power === "king") return t("powerKing");
+    return "";
+  }
+
+  function makeDeck() {
+    const deck = [];
+    let n = 0;
+    for (const suit of SUITS) {
+      for (const rank of RANKS) {
+        deck.push({ id: n++, rank, suit: suit.id, glyph: suit.glyph, red: suit.red });
+      }
+    }
+    return shuffle(deck);
+  }
+
+  /* ---------- game state ----------------------------------------------- */
+  let game = null;
+  let busy = false;
+  let humanWait = null;
+  let marielLock = false;
+  let animating = false;
+  let undoStack = [];
+
+  function inputLocked() {
+    return busy || animating;
+  }
+
+  function moveMs() {
+    return settings.moveMs || 500;
+  }
+
+  function newGame() {
+    epoch += 1;
+    busy = false;
+    marielLock = false;
+    undoStack = [];
+    lastHintKey = "";
+    const n = settings.players;
+    const players = [];
+    for (let i = 0; i < n; i++) {
+      players.push({
+        id: i,
+        human: i === 0,
+        name: i === 0 ? t("you") : aiName(i),
+        hand: [],
+        score: 0,
+        memory: {} // slotKey -> card the player believes is there
+      });
+    }
+    game = {
+      players,
+      deck: [],
+      discard: [],
+      current: 0,
+      phase: "idle",
+      round: 1,
+      drawn: null,
+      drawnFrom: null,
+      pendingPower: null,
+      powerUsed: false,
+      pendingThrow: null,
+      tamulBy: null,
+      turnsLeft: null,
+      peeking: {}, // slotKey -> true while temporarily revealed
+      selected: null,
+      kingFirst: null,
+      msg: null,
+      thinkingId: null,
+      lastTotals: null,
+      lastRoundScores: null,
+      log: {}
+    };
+    run(startRound);
+  }
+
+  function slotKey(pid, idx) { return pid + ":" + idx; }
+
+  function remember(player, pid, idx, card) {
+    if (card) player.memory[slotKey(pid, idx)] = card;
+    else delete player.memory[slotKey(pid, idx)];
+  }
+
+  function knownCard(player, pid, idx) {
+    return player.memory[slotKey(pid, idx)] || null;
+  }
+
+  function forgetSlot(pid, idx) {
+    game.players.forEach((p) => { delete p.memory[slotKey(pid, idx)]; });
+  }
+
+  function moveMemory(fromPid, fromIdx, toPid, toIdx) {
+    game.players.forEach((p) => {
+      const a = p.memory[slotKey(fromPid, fromIdx)];
+      const b = p.memory[slotKey(toPid, toIdx)];
+      delete p.memory[slotKey(fromPid, fromIdx)];
+      delete p.memory[slotKey(toPid, toIdx)];
+      if (a) p.memory[slotKey(toPid, toIdx)] = a;
+      if (b) p.memory[slotKey(fromPid, fromIdx)] = b;
+    });
+  }
+
+  function drawFromDeck() {
+    if (game.deck.length === 0) recycleDiscard();
+    return game.deck.pop() || null;
+  }
+
+  function recycleDiscard() {
+    if (game.discard.length <= 1) return;
+    const top = game.discard.pop();
+    game.deck = shuffle(game.discard);
+    game.discard = [top];
+    say("emptyPile");
+  }
+
+  function topDiscard() {
+    return game.discard[game.discard.length - 1] || null;
+  }
+
+  function cardLabel(card) {
+    return card ? card.rank + card.glyph : "";
+  }
+
+  function noteMove(key, vars) {
+    if (!game) return;
+    if (!game.log || Array.isArray(game.log)) game.log = {};
+    const pid = vars && vars.pid !== undefined ? vars.pid : 0;
+    if (!game.log[pid]) game.log[pid] = [];
+    game.log[pid].push({ key, vars: vars || null });
+  }
+
+  function viewportSize() {
+    const vv = window.visualViewport;
+    return {
+      w: Math.round((vv && vv.width) || document.documentElement.clientWidth || window.innerWidth),
+      h: Math.round((vv && vv.height) || document.documentElement.clientHeight || window.innerHeight)
+    };
+  }
+
+  function fitViewport() {
+    const root = document.documentElement;
+    const view = viewportSize();
+    const vw = view.w;
+    const vh = view.h;
+    const mobile = vw <= 700;
+    const nPlayers = (game && game.players) ? game.players.length : settings.players;
+    const nOpp = Math.max(1, nPlayers - 1);
+    const human = game && game.players ? game.players.find((p) => p.human) : null;
+    const handCount = human && human.hand.length ? human.hand.length : 4;
+    const humanCols = handCount > 4 ? 3 : 2;
+    const humanRows = Math.max(2, Math.ceil(handCount / humanCols));
+    const ended = Boolean(game && (game.phase === "roundEnd" || game.phase === "gameEnd"));
+    const aspect = 68 / 96;
+
+    const padX = mobile ? 8 : Math.max(12, Math.round(vw * 0.018));
+    const padY = mobile ? 8 : Math.max(10, Math.round(vh * 0.014));
+    const header = mobile ? 36 : Math.max(46, Math.round(vh * 0.062));
+    const endH = ended ? (mobile ? 72 : 88) : 0;
+    const availW = Math.max(280, vw - padX * 2);
+    const availH = Math.max(360, vh - header - padY * 2 - endH);
+
+    const sideW = Math.round(Math.max(mobile ? 96 : 132, Math.min(availW * (mobile ? 0.26 : 0.2), mobile ? 118 : 210)));
+    const logW = Math.round(mobile
+      ? Math.max(86, Math.min(98, availW * 0.24))
+      : Math.max(148, Math.min(168, availW * 0.2)));
+
+    const gap = Math.max(4, availH * 0.012);
+    const band = availH - gap * 2;
+    const aiH = band * 2 / 5;
+    const humanH = aiH;
+    const midH = band / 5;
+
+    function cardSize(maxW, maxH, cols, rows) {
+      const g = 0.12;
+      const wFromW = maxW / (cols + Math.max(0, cols - 1) * g);
+      const hFromW = wFromW / aspect;
+      const hFromH = maxH / (rows + Math.max(0, rows - 1) * g);
+      const h = Math.max(42, Math.min(hFromW, hFromH, mobile ? 156 : 180));
+      return { w: h * aspect, h };
+    }
+
+    const ai = cardSize(
+      (availW - (nOpp - 1) * (mobile ? 6 : 12)) / nOpp - (mobile ? 12 : 20),
+      aiH - (mobile ? 30 : 38),
+      2,
+      2
+    );
+    const humanCards = cardSize(
+      availW - sideW - logW - 18,
+      humanH - (mobile ? 30 : 38),
+      humanCols,
+      humanRows
+    );
+    const sharedH = Math.min(ai.h, humanCards.h, Math.max(52, midH - (mobile ? 22 : 34)));
+    const shared = { w: sharedH * aspect, h: sharedH };
+    const ui = mobile
+      ? Math.max(0.95, Math.min(1.28, shared.h / 108))
+      : Math.max(0.9, Math.min(1.7, shared.h / 96));
+
+    root.style.setProperty("--ui", ui.toFixed(3));
+    root.style.setProperty("--side-w", sideW + "px");
+    root.style.setProperty("--log-w", logW + "px");
+    applyCardSize(shared.w, shared.h);
+  }
+
+  function applyCardSize(w, h) {
+    const root = document.documentElement;
+    const pxW = w.toFixed(1) + "px";
+    const pxH = h.toFixed(1) + "px";
+    root.style.setProperty("--card-w", pxW);
+    root.style.setProperty("--card-h", pxH);
+    root.style.setProperty("--ai-card-w", pxW);
+    root.style.setProperty("--ai-card-h", pxH);
+    root.style.setProperty("--human-card-w", pxW);
+    root.style.setProperty("--human-card-h", pxH);
+    root.style.setProperty("--mid-card-w", pxW);
+    root.style.setProperty("--mid-card-h", pxH);
+  }
+
+  function fitCardsToZones() {
+    const aiZone = document.querySelector(".zone-ai");
+    const midZone = document.querySelector(".mid-band");
+    const humanZone = document.querySelector(".zone-human");
+    const row = document.querySelector(".player-row");
+    if (!aiZone || !midZone || !humanZone || !row) return;
+    const mobile = viewportSize().w <= 700;
+    const aspect = 68 / 96;
+    const nOpp = Math.max(1, game.players.length - 1);
+    const me = humanPlayer();
+    const handCount = me && me.hand.length ? me.hand.length : 4;
+    const humanCols = handCount > 4 ? 3 : 2;
+    const humanRows = Math.max(2, Math.ceil(handCount / humanCols));
+    function sizeFrom(maxW, maxH, cols, rows, cap) {
+      const g = 0.12;
+      const wFromW = maxW / (cols + Math.max(0, cols - 1) * g);
+      const hFromH = maxH / (rows + Math.max(0, rows - 1) * g);
+      const h = Math.max(42, Math.min(wFromW / aspect, hFromH, cap));
+      return { w: h * aspect, h };
+    }
+
+    const aiSeat = aiZone.querySelector(".seat");
+    const aiLabel = aiSeat ? aiSeat.getBoundingClientRect().height - aiSeat.querySelector(".hand").getBoundingClientRect().height : 32;
+    const aiCols = 2;
+    const aiSeatW = (aiZone.clientWidth - (nOpp - 1) * 8) / nOpp - 10;
+    const aiCap = mobile ? 156 : 180;
+    const aiHeightH = Math.max(42, Math.min(
+      (aiZone.clientHeight - aiLabel - 4) / (2 + 0.12),
+      aiCap
+    ));
+    const aiPackMaxW = Math.max(42, aiSeatW);
+    const humanLabel = 28;
+    const viewW = viewportSize().w;
+    const sideNeed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--side-w")) || 0;
+    const dockNeed = Math.max(sideNeed, mobile ? 96 : 132);
+    const humanMaxW = Math.min(row.clientWidth, viewW - 16) - dockNeed - 12;
+    const humanCards = sizeFrom(
+      humanMaxW,
+      row.clientHeight - humanLabel,
+      humanCols,
+      humanRows,
+      mobile ? 156 : 180
+    );
+    const logEl = document.querySelector(".mini-log");
+    const tableBox = $("table").getBoundingClientRect();
+    const tableCx = tableBox.left + tableBox.width / 2;
+    const logLeft = logEl ? logEl.getBoundingClientRect().left : tableBox.right;
+    const uiNow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1;
+    const stageGap = 10;
+    const powerRoom = document.querySelector(".drawn-power:not(:empty)") ? (mobile ? 64 : 88) : 0;
+    const rightLimit = mobile ? tableBox.right : logLeft;
+    const maxMidW = Math.max(
+      48,
+      Math.min(
+        (rightLimit - tableCx - 6 - stageGap) / 1.5,
+        (tableCx - tableBox.left - 6 - stageGap - powerRoom) / 1.5
+      )
+    );
+    const labelRoom = mobile ? 18 : 6;
+    const midMaxH = Math.max(52, midZone.clientHeight - labelRoom);
+    let sharedH = Math.min(
+      humanCards.h,
+      aiHeightH,
+      midMaxH,
+      maxMidW / aspect,
+      aiPackMaxW / aspect,
+      mobile ? 156 : 180
+    );
+    sharedH = Math.max(42, sharedH);
+    const sharedW = sharedH * aspect;
+    applyCardSize(sharedW, sharedH);
+    packHands(sharedW);
+    const root = document.documentElement;
+    root.style.setProperty("--ui", (mobile
+      ? Math.max(0.95, Math.min(1.28, sharedH / 108))
+      : Math.max(0.9, Math.min(1.7, sharedH / 96))).toFixed(3));
+  }
+
+  function packHands(cardW) {
+    const gap = cardW * 0.12;
+    const cardH = cardW / (68 / 96);
+    document.querySelectorAll(".hand").forEach((hand) => {
+      hand.classList.remove("packed", "stack");
+      hand.style.removeProperty("--hand-step-x");
+      hand.style.removeProperty("--hand-step-y");
+      const zone = hand.closest(".zone-ai");
+      if (!zone) return;
+      const cols = hand.classList.contains("wide") ? 3 : 2;
+      const seats = Math.max(1, zone.querySelectorAll(".seat").length);
+      const seatW = (zone.clientWidth - (seats - 1) * 8) / seats - 10;
+      const natural = cols * cardW + (cols - 1) * gap;
+      if (natural <= seatW + 0.5) return;
+      const count = Math.max(1, hand.children.length);
+      const seat = hand.closest(".seat");
+      const labelH = seat ? seat.getBoundingClientRect().height - hand.getBoundingClientRect().height : 24;
+      const room = Math.max(cardH, zone.clientHeight - labelH - 6);
+      const step = count > 1 ? Math.min(cardH * 0.42, (room - cardH) / (count - 1)) : cardH;
+      hand.classList.add("stack");
+      hand.style.setProperty("--hand-step-y", Math.max(16, step).toFixed(1) + "px");
+    });
+  }
+
+  function fitCenterStage() {
+    const stage = document.querySelector(".center-stage");
+    const drawPile = document.querySelector(".draw-pile");
+    const discPile = document.querySelector("#discard-pile");
+    const log = document.querySelector(".mini-log");
+    const table = $("table");
+    if (!stage || !drawPile || !discPile || !table) return;
+    const drawLabel = drawPile.querySelector(".label");
+    const discLabel = discPile.querySelector(".label");
+    const drawCard = drawPile.querySelector(".card");
+    const discCard = discPile.querySelector(".card");
+    if (!drawLabel || !discLabel || !drawCard || !discCard) return;
+
+    const root = document.documentElement;
+    const ui = parseFloat(getComputedStyle(root).getPropertyValue("--ui")) || 1;
+    let font = 10 * ui;
+    const tableBox = table.getBoundingClientRect();
+    const mobile = viewportSize().w <= 700;
+    const logLeft = log ? log.getBoundingClientRect().left : tableBox.right;
+    const rightLimit = mobile ? tableBox.right : logLeft;
+    const roundEl = log ? log.querySelector(".log-round") : null;
+    const aspect = 68 / 96;
+    for (let i = 0; i < 12; i++) {
+      drawLabel.style.fontSize = font.toFixed(2) + "px";
+      discLabel.style.fontSize = font.toFixed(2) + "px";
+      const cardW = drawCard.getBoundingClientRect().width;
+      const drawOverflow = Math.max(0, (drawLabel.getBoundingClientRect().width - cardW) / 2);
+      const discOverflow = Math.max(0, (discLabel.getBoundingClientRect().width - cardW) / 2);
+      stage.style.gap = Math.max(8, drawOverflow + discOverflow + 6) + "px";
+      centerDrawDeck();
+      const discRight = Math.max(discCard.getBoundingClientRect().right, discLabel.getBoundingClientRect().right);
+      const powerEl = document.querySelector(".drawn-power");
+      const heldEl = document.querySelector(".held");
+      const tableLeft = tableBox.left;
+      const heldLeft = heldEl ? heldEl.getBoundingClientRect().left : tableLeft + 4;
+      const powerLeft = powerEl && powerEl.textContent ? powerEl.getBoundingClientRect().left : heldLeft;
+      const leftEdge = Math.min(heldLeft, powerLeft);
+      const roundBox = roundEl ? roundEl.getBoundingClientRect() : null;
+      const labelHitsRound = Boolean(
+        roundBox &&
+        discLabel.getBoundingClientRect().right > logLeft - 2 &&
+        discLabel.getBoundingClientRect().top < roundBox.bottom + 2
+      );
+      const cardHitsRound = Boolean(
+        roundBox &&
+        discCard.getBoundingClientRect().right > logLeft - 2 &&
+        discCard.getBoundingClientRect().top < roundBox.bottom + 3
+      );
+      if (discRight <= rightLimit - 4 && leftEdge >= tableLeft + 3 && !labelHitsRound && !cardHitsRound) break;
+      if (discCard.getBoundingClientRect().right > rightLimit - 4 || leftEdge < tableLeft + 3 || labelHitsRound || cardHitsRound) {
+        const curW = parseFloat(getComputedStyle(root).getPropertyValue("--mid-card-w")) || cardW;
+        const overflow = Math.max(
+          discCard.getBoundingClientRect().right - (rightLimit - 4),
+          (tableLeft + 3) - leftEdge,
+          labelHitsRound || cardHitsRound ? 4 : 0,
+          2
+        );
+        const nextW = Math.max(42, curW - Math.ceil(overflow / 1.5));
+        if (nextW >= curW - 0.4) break;
+        applyCardSize(nextW, nextW / aspect);
+        packHands(nextW);
+      } else {
+        font *= 0.92;
+        if (font < 8) break;
+      }
+    }
+    if (log) {
+      const logTop = log.getBoundingClientRect().top;
+      const heldCard = document.querySelector(".held .card") || document.querySelector(".held-slot");
+      const bottoms = [drawCard, discCard, drawLabel, discLabel, heldCard]
+        .filter(Boolean)
+        .map((el) => el.getBoundingClientRect())
+        .filter((box) => box.right > logLeft + 2 && box.width > 0)
+        .map((box) => box.bottom);
+      const shift = bottoms.length ? Math.max(0, Math.ceil(Math.max(...bottoms) - logTop + 6)) : 0;
+      root.style.setProperty("--log-shift", shift + "px");
+    }
+  }
+
+  function centerDrawDeck() {
+    const table = $("table");
+    const stage = document.querySelector(".center-stage");
+    const card = document.querySelector(".draw-pile .card");
+    if (!table || !stage || !card) return;
+    stage.style.transform = "translate(-50%, -50%)";
+    const tableBox = table.getBoundingClientRect();
+    const cardBox = card.getBoundingClientRect();
+    const dx = (tableBox.left + tableBox.width / 2) - (cardBox.left + cardBox.width / 2);
+    const dy = (tableBox.top + tableBox.height / 2) - (cardBox.top + cardBox.height / 2);
+    stage.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))";
+  }
+
+  function alignCardColumns() {
+    const table = $("table");
+    const deck = document.querySelector(".draw-pile .card");
+    const row = document.querySelector(".player-row");
+    const human = document.querySelector(".zone-human");
+    const dock = document.querySelector(".play-dock");
+    const opponents = document.querySelector(".opponents");
+    if (!table || !deck || !row || !human) return;
+
+    const deckBox = deck.getBoundingClientRect();
+    const axisX = deckBox.left + deckBox.width / 2;
+
+    if (opponents) {
+      opponents.style.transform = "";
+      const hands = [...opponents.querySelectorAll(".hand")];
+      if (hands.length) {
+        let target;
+        if (hands.length % 2 === 1) {
+          const mid = hands[(hands.length - 1) / 2].getBoundingClientRect();
+          target = mid.left + mid.width / 2;
+        } else {
+          const left = Math.min(...hands.map((hand) => hand.getBoundingClientRect().left));
+          const right = Math.max(...hands.map((hand) => hand.getBoundingClientRect().right));
+          target = (left + right) / 2;
+        }
+        const dx = axisX - target;
+        if (Math.abs(dx) > 0.4) opponents.style.transform = "translateX(" + dx + "px)";
+      }
+    }
+
+    const rowBox = row.getBoundingClientRect();
+    row.style.setProperty("--card-axis", (axisX - rowBox.left) + "px");
+    const hand = human.querySelector(".hand") || human;
+    const handBox = hand.getBoundingClientRect();
+    if (dock) {
+      const maxDock = Math.max(72, handBox.left - rowBox.left - 8);
+      row.style.setProperty("--dock-w", maxDock + "px");
+    }
+  }
+
+  function logName(player) {
+    const name = player.name || "";
+    const initial = name.charAt(0);
+    const similar = game.players.some((other) => (
+      other.id !== player.id &&
+      (other.name || "").charAt(0).toLocaleLowerCase() === initial.toLocaleLowerCase()
+    ));
+    if (!similar) return initial;
+    const pair = name.slice(0, 2);
+    const stillSimilar = game.players.some((other) => (
+      other.id !== player.id &&
+      (other.name || "").slice(0, 2).toLocaleLowerCase() === pair.toLocaleLowerCase()
+    ));
+    if (!stillSimilar) return pair;
+    let n = 3;
+    while (n < name.length) {
+      const prefix = name.slice(0, n);
+      const clash = game.players.some((other) => (
+        other.id !== player.id &&
+        (other.name || "").slice(0, n).toLocaleLowerCase() === prefix.toLocaleLowerCase()
+      ));
+      if (!clash) return prefix;
+      n += 1;
+    }
+    return name;
+  }
+
+  function logGroups() {
+    if (!game || !game.log) return [];
+    return game.players.map((p) => ({
+      name: logName(p),
+      entries: game.log[p.id] || []
+    })).filter((group) => group.entries.length);
+  }
+
+  function logText(entry) {
+    const vars = entry.vars ? { ...entry.vars } : {};
+    if (vars.pid !== undefined && game.players[vars.pid]) vars.name = logName(game.players[vars.pid]);
+    return t(entry.key, vars);
+  }
+
+  function handTotal(player) {
+    return player.hand.reduce((s, c) => s + cardValue(c), 0);
+  }
+
+  /* ---------- round / turn flow ---------------------------------------- */
+  async function startRound() {
+    busy = true;
+    game.deck = makeDeck();
+    game.discard = [];
+    game.drawn = null;
+    game.pendingPower = null;
+    game.powerUsed = false;
+    game.pendingThrow = null;
+    undoStack = [];
+    game.log = {};
+    game.tamulBy = null;
+    game.turnsLeft = null;
+    game.peeking = {};
+    game.selected = null;
+    game.kingFirst = null;
+    game.lastTotals = null;
+    game.lastRoundScores = null;
+    game.marielActive = false;
+    game.pendingMariel = null;
+    game.marielDone = false;
+    game.players.forEach((p) => {
+      p.hand = [];
+      p.memory = {};
+      p.name = displayName(p);
+    });
+
+    render();
+    // Deal four face-down cards each, with a short stagger.
+    for (let slot = 0; slot < 4; slot++) {
+      for (const p of game.players) {
+        p.hand.push(drawFromDeck());
+        render({ dealing: slotKey(p.id, slot) });
+        await wait(90);
+      }
+    }
+    game.discard.push(drawFromDeck());
+    game.phase = "initialPeek";
+    say("peekBottom");
+
+    // Everyone privately sees their two top cards (indices 0 and 1).
+    game.players.forEach((p) => {
+      remember(p, p.id, 0, p.hand[0]);
+      remember(p, p.id, 1, p.hand[1]);
+    });
+    game.peeking[slotKey(0, 0)] = true;
+    game.peeking[slotKey(0, 1)] = true;
+    render();
+    busy = false;
+  }
+
+  async function afterInitialPeek() {
+    game.peeking = {};
+    game.current = 0;
+    game.phase = "turn";
+    game.msg = null;
+    render();
+    await beginTurn();
+  }
+
+  async function beginTurn() {
+    if (game.phase === "roundEnd" || game.phase === "gameEnd") return;
+    const p = game.players[game.current];
+    game.drawn = null;
+    game.pendingPower = null;
+    game.powerUsed = false;
+    game.pendingThrow = null;
+    game.selected = null;
+    game.kingFirst = null;
+    undoStack = [];
+    game.phase = "turn";
+    if (game.turnsLeft !== null) {
+      say("finalTurn", { pid: p.id });
+    } else if (p.human) {
+      say("yourTurn");
+    } else {
+      say("aiTurn", { pid: p.id });
+    }
+    render();
+
+    if (!p.human) {
+      await aiTakeTurn(p);
+    }
+  }
+
+  async function advanceTurn() {
+    game.current = (game.current + 1) % game.players.length;
+    // After Tamul the caller does not take a final turn.
+    if (game.tamulBy !== null && game.current === game.tamulBy && game.turnsLeft !== null) {
+      game.current = (game.current + 1) % game.players.length;
+    }
+    await beginTurn();
+  }
+
+  function offerEndTurn() {
+    game.pendingPower = null;
+    game.powerFrom = null;
+    game.activePower = null;
+    game.swapPending = false;
+    game.phase = "awaitEnd";
+    say("endTurnHint");
+    render();
+  }
+
+  function resumeTurnActions() {
+    game.selected = null;
+    game.kingFirst = null;
+    game.powerFrom = null;
+    game.activePower = null;
+    game.pendingPower = null;
+    game.swapPending = false;
+    if (game.drawn) {
+      game.phase = "drawn";
+      say(game.powerUsed ? "drawnAfterPower" : "drawnHint");
+      render();
+      return;
+    }
+    offerEndTurn();
+  }
+
+  async function discardHeldCard() {
+    if (!game.drawn) return;
+    const card = game.drawn;
+    const held = document.querySelector(".held .card");
+    const from = held ? held.getBoundingClientRect() : null;
+    game.drawn = null;
+    game.swapPending = false;
+    game.discard.push(card);
+    game.pendingThrow = card;
+    noteMove("logDiscarded", { pid: 0, card: cardLabel(card) });
+    render();
+    await sweepToDiscard(from, card, true);
+  }
+
+  async function onEndTurn() {
+    if (inputLocked() || !game.players[game.current].human) return;
+    if (game.phase !== "awaitEnd" && game.phase !== "afterSwapPower" && game.phase !== "drawn") return;
+    busy = true;
+    game.pendingPower = null;
+    if (game.drawn) await discardHeldCard();
+    if (game.pendingThrow) {
+      const thrown = game.pendingThrow;
+      game.pendingThrow = null;
+      await marielWindow(thrown);
+    }
+    await endTurn();
+    busy = false;
+  }
+
+  async function endTurn() {
+    undoStack = [];
+    if (game.turnsLeft !== null) {
+      game.turnsLeft -= 1;
+      if (game.turnsLeft <= 0) {
+        await finishRound();
+        return;
+      }
+    }
+    await advanceTurn();
+  }
+
+  async function callTamul(player) {
+    game.tamulBy = player.id;
+    noteMove("logTamul", { pid: player.id });
+    say("calledTamul", { pid: player.id });
+    game.turnsLeft = game.players.length - 1;
+    render();
+    await wait(700);
+    // Other players still get one final turn each; do not consume a turn yet.
+    await advanceTurn();
+  }
+
+  async function finishRound() {
+    busy = true;
+    game.phase = "roundEnd";
+    game.peeking = {};
+    // Reveal every card.
+    game.players.forEach((p) => p.hand.forEach((_, i) => { game.peeking[slotKey(p.id, i)] = true; }));
+    render();
+    await wait(500);
+
+    const totals = game.players.map(handTotal);
+    const roundScores = totals.slice();
+    let note = "";
+    if (game.tamulBy !== null) {
+      const caller = game.tamulBy;
+      const others = totals.filter((_, i) => i !== caller);
+      const strictlyLowest = totals[caller] <= 5 && others.every((v) => totals[caller] < v);
+      if (strictlyLowest) {
+        roundScores[caller] = 0;
+        note = "callerZero";
+      } else {
+        roundScores[caller] = totals[caller] + 10;
+        note = "callerPenalty";
+      }
+    }
+    game.players.forEach((p, i) => { p.score += roundScores[i]; });
+    game.lastTotals = totals;
+    game.lastRoundScores = roundScores;
+    game.msg = {
+      key: "roundOver",
+      extraKey: note || null
+    };
+
+    const reached = game.players.some((p) => p.score >= 100);
+    if (reached) {
+      game.phase = "gameEnd";
+      const best = Math.min(...game.players.map((p) => p.score));
+      const winner = game.players.find((p) => p.score === best);
+      game.msg = { key: "gameOver", extraKey: "wins", extraVars: { pid: winner.id } };
+    }
+    render();
+    busy = false;
+  }
+
+  /* ---------- human actions -------------------------------------------- */
+  function humanPlayer() { return game.players[0]; }
+
+  async function onDrawPile() {
+    if (inputLocked() || game.phase !== "turn" || !game.players[game.current].human) return;
+    busy = true;
+    await fadeHintOut();
+    pushUndo();
+    const card = drawFromDeck();
+    game.drawn = card;
+    game.drawnFrom = "deck";
+    game.pendingPower = null;
+    game.powerUsed = false;
+    game.phase = "drawn";
+    noteMove("logDrewCard", { pid: 0, card: cardLabel(card) });
+    say("drawnHint");
+    render();
+    await wait(280);
+    busy = false;
+  }
+
+  async function onTakeDiscard() {
+    if (inputLocked() || game.phase !== "turn" || !game.players[game.current].human) return;
+    if (!topDiscard()) return;
+    busy = true;
+    await fadeHintOut();
+    game.phase = "takeDiscard";
+    say("takeHint");
+    render();
+    busy = false;
+  }
+
+  async function onTamul() {
+    if (inputLocked() || game.phase !== "turn" || !game.players[game.current].human) return;
+    if (game.tamulBy !== null) return;
+    busy = true;
+    await fadeHintOut();
+    await callTamul(humanPlayer());
+    busy = false;
+  }
+
+  async function onReady() {
+    if (inputLocked() || game.phase !== "initialPeek") return;
+    busy = true;
+    await fadeHintOut();
+    await afterInitialPeek();
+    busy = false;
+  }
+
+  function cardRect(pid, idx) {
+    const el = document.querySelector('.card[data-pid="' + pid + '"][data-idx="' + idx + '"]');
+    return el ? el.getBoundingClientRect() : null;
+  }
+
+  async function sweepToDiscard(from, card, faceUp) {
+    const pile = document.querySelector("#discard-pile .card") || document.querySelector("#discard-pile .slot") || document.querySelector("#discard-pile");
+    if (!from || !pile || !card) return;
+    const ms = moveMs();
+    const to = pile.getBoundingClientRect();
+    const fly = $("fly");
+    const table = $("table");
+    animating = true;
+    if (table) table.classList.add("moving");
+    fly.hidden = false;
+    fly.replaceChildren(cardEl(card, { faceUp: Boolean(faceUp) }));
+    fly.style.transition = "none";
+    fly.style.left = from.left + "px";
+    fly.style.top = from.top + "px";
+    fly.style.width = from.width + "px";
+    fly.style.height = from.height + "px";
+    fly.getBoundingClientRect();
+    fly.style.transition = "left " + ms + "ms ease, top " + ms + "ms ease, width " + ms + "ms ease, height " + ms + "ms ease";
+    fly.style.left = to.left + "px";
+    fly.style.top = to.top + "px";
+    fly.style.width = to.width + "px";
+    fly.style.height = to.height + "px";
+    await wait(ms + 20);
+    fly.hidden = true;
+    fly.replaceChildren();
+    animating = false;
+    if (table) table.classList.remove("moving");
+  }
+
+  function cloneCard(card) {
+    return card ? { id: card.id, rank: card.rank, suit: card.suit, glyph: card.glyph, red: card.red } : null;
+  }
+
+  function cloneMemory(memory) {
+    const out = {};
+    Object.keys(memory || {}).forEach((key) => { out[key] = cloneCard(memory[key]); });
+    return out;
+  }
+
+  function cloneLog(log) {
+    const out = {};
+    Object.keys(log || {}).forEach((pid) => {
+      out[pid] = (log[pid] || []).map((entry) => ({
+        key: entry.key,
+        vars: entry.vars ? { ...entry.vars } : null
+      }));
+    });
+    return out;
+  }
+
+  function snapshotState() {
+    return {
+      deck: game.deck.map(cloneCard),
+      discard: game.discard.map(cloneCard),
+      players: game.players.map((p) => ({
+        hand: p.hand.map(cloneCard),
+        memory: cloneMemory(p.memory)
+      })),
+      drawn: cloneCard(game.drawn),
+      drawnFrom: game.drawnFrom,
+      pendingPower: game.pendingPower,
+      powerUsed: Boolean(game.powerUsed),
+      pendingThrow: cloneCard(game.pendingThrow),
+      powerFrom: game.powerFrom || null,
+      activePower: game.activePower || null,
+      swapPending: Boolean(game.swapPending),
+      phase: game.phase,
+      selected: game.selected ? { pid: game.selected.pid, idx: game.selected.idx } : null,
+      kingFirst: game.kingFirst ? { pid: game.kingFirst.pid, idx: game.kingFirst.idx } : null,
+      peeking: { ...game.peeking },
+      log: cloneLog(game.log),
+      msg: game.msg ? { key: game.msg.key, vars: game.msg.vars ? { ...game.msg.vars } : null } : null,
+      tamulBy: game.tamulBy,
+      turnsLeft: game.turnsLeft,
+      marielActive: Boolean(game.marielActive),
+      marielRank: game.marielRank || null,
+      marielDone: Boolean(game.marielDone),
+      pendingMariel: cloneCard(game.pendingMariel)
+    };
+  }
+
+  function pushUndo() {
+    if (!game) return;
+    undoStack.push(snapshotState());
+  }
+
+  function canUndo() {
+    return Boolean(
+      game &&
+      undoStack.length &&
+      !marielLock &&
+      !game.marielActive &&
+      game.players[game.current] &&
+      game.players[game.current].human &&
+      !["initialPeek", "roundEnd", "gameEnd", "mariel", "idle"].includes(game.phase)
+    );
+  }
+
+  function restoreHint() {
+    if (game.phase === "turn") {
+      if (game.turnsLeft !== null) say("finalTurn", { pid: 0 });
+      else say("yourTurn");
+    } else if (game.phase === "drawn") say(game.swapPending ? "swapHint" : (game.powerUsed ? "drawnAfterPower" : "drawnHint"));
+    else if (game.phase === "takeDiscard") say("takeHint");
+    else if (game.phase === "afterSwapPower") say("afterSwapPower");
+    else if (game.phase === "peekOwn") say("peekOwn");
+    else if (game.phase === "peekOpp") say("peekOpp");
+    else if (game.phase === "swap") say("swapBlind");
+    else if (game.phase === "kingLook") say("kingLook");
+    else if (game.phase === "kingSwap") say(game.kingFirst ? "pickSecond" : "kingSwap");
+    else if (game.phase === "awaitEnd") say("endTurnHint");
+    else if (game.phase === "mariel") say("marielHint");
+  }
+
+  function restoreUndo() {
+    const snap = undoStack.pop();
+    if (!snap || !game) return false;
+    game.deck = snap.deck.map(cloneCard);
+    game.discard = snap.discard.map(cloneCard);
+    game.players.forEach((p, i) => {
+      p.hand = snap.players[i].hand.map(cloneCard);
+      p.memory = cloneMemory(snap.players[i].memory);
+    });
+    game.drawn = cloneCard(snap.drawn);
+    game.drawnFrom = snap.drawnFrom;
+    game.pendingPower = snap.pendingPower;
+    game.powerUsed = Boolean(snap.powerUsed);
+    game.pendingThrow = cloneCard(snap.pendingThrow);
+    game.powerFrom = snap.powerFrom;
+    game.activePower = snap.activePower;
+    game.swapPending = snap.swapPending;
+    game.phase = snap.phase;
+    game.selected = snap.selected ? { pid: snap.selected.pid, idx: snap.selected.idx } : null;
+    game.kingFirst = snap.kingFirst ? { pid: snap.kingFirst.pid, idx: snap.kingFirst.idx } : null;
+    game.peeking = { ...snap.peeking };
+    game.log = cloneLog(snap.log);
+    game.tamulBy = snap.tamulBy;
+    game.turnsLeft = snap.turnsLeft;
+    game.marielActive = snap.marielActive;
+    game.marielRank = snap.marielRank;
+    game.marielDone = snap.marielDone;
+    game.pendingMariel = cloneCard(snap.pendingMariel);
+    restoreHint();
+    render();
+    return true;
+  }
+
+  function onUndo() {
+    if (inputLocked() || !canUndo()) return;
+    restoreUndo();
+  }
+
+  async function onCancel() {
+    if (inputLocked() || !game || !game.players[game.current] || !game.players[game.current].human) return;
+
+    if (game.phase === "drawn" && game.drawn && game.swapPending) {
+      game.swapPending = false;
+      say("drawnHint");
+      render();
+      return;
+    }
+
+    if (game.phase === "takeDiscard") {
+      game.phase = "turn";
+      say("yourTurn");
+      render();
+      return;
+    }
+
+    if (game.phase === "kingSwap" && game.kingFirst) {
+      game.kingFirst = null;
+      say("kingSwap");
+      render();
+      return;
+    }
+
+    if (undoStack.length) {
+      restoreUndo();
+      while (
+        undoStack.length &&
+        ["peekOwn", "peekOpp", "swap", "kingLook", "kingSwap"].includes(game.phase)
+      ) {
+        restoreUndo();
+      }
+    }
+  }
+
+  async function onDiscardDrawn() {
+    if (inputLocked() || game.phase !== "drawn" || !game.drawn) return;
+    busy = true;
+    pushUndo();
+    await discardHeldCard();
+    offerEndTurn();
+    busy = false;
+  }
+
+  async function onUsePower() {
+    if (inputLocked() || !game.players[game.current].human) return;
+    if (game.phase === "drawn" && game.drawn && powerOf(game.drawn) && !game.powerUsed) {
+      busy = true;
+      pushUndo();
+      const power = powerOf(game.drawn);
+      game.powerUsed = true;
+      game.powerFrom = "drawn";
+      game.activePower = power;
+      game.swapPending = false;
+      noteMove("logPower", { pid: 0 });
+      await beginPower(humanPlayer(), power);
+      busy = false;
+      return;
+    }
+    if (game.phase === "afterSwapPower" && game.pendingPower) {
+      busy = true;
+      pushUndo();
+      const power = game.pendingPower;
+      game.pendingPower = null;
+      game.powerUsed = true;
+      game.powerFrom = "afterSwap";
+      game.activePower = power;
+      noteMove("logPower", { pid: 0 });
+      await beginPower(humanPlayer(), power);
+      busy = false;
+    }
+  }
+
+  async function onSwapDrawn() {
+    if (inputLocked() || game.phase !== "drawn" || !game.drawn) return;
+    game.swapPending = true;
+    say("swapHint");
+    render();
+  }
+
+  async function finishHumanSwap(idx) {
+    pushUndo();
+    const me = humanPlayer();
+    const incoming = game.drawn;
+    const outgoing = me.hand[idx];
+    const power = powerOf(incoming);
+    game.drawn = null;
+    game.swapPending = false;
+    noteMove("logSwappedFor", { pid: 0, out: cardLabel(outgoing), in: cardLabel(incoming) });
+    render();
+    await replaceCard(me, idx, incoming, true);
+    if (power && !game.powerUsed) {
+      game.pendingPower = power;
+      game.phase = "afterSwapPower";
+      say("afterSwapPower");
+      render();
+      return;
+    }
+    offerEndTurn();
+  }
+
+  async function onOwnCard(idx) {
+    const me = humanPlayer();
+    if (!game) return;
+
+    // Mariel reaction: human may throw immediately.
+    if (game.phase === "mariel" && settings.mariel && !marielLock && !animating && !game.marielDone) {
+      await humanMarielThrow(idx);
+      return;
+    }
+
+    if (inputLocked()) return;
+    const current = game.players[game.current];
+
+    if (game.phase === "drawn" && current.human) {
+      busy = true;
+      await finishHumanSwap(idx);
+      busy = false;
+      return;
+    }
+
+    if (game.phase === "takeDiscard" && current.human) {
+      busy = true;
+      pushUndo();
+      const taken = game.discard.pop();
+      noteMove("logSwappedFor", { pid: 0, out: cardLabel(me.hand[idx]), in: cardLabel(taken) });
+      await replaceCard(me, idx, taken, true);
+      offerEndTurn();
+      busy = false;
+      return;
+    }
+
+    if (game.phase === "peekOwn" && current.human) {
+      busy = true;
+      pushUndo();
+      await revealTemp(me.id, idx, 1400);
+      remember(me, me.id, idx, me.hand[idx]);
+      resumeTurnActions();
+      busy = false;
+      return;
+    }
+
+    if (game.phase === "swap" && current.human) {
+      game.selected = { pid: me.id, idx };
+      say("swapBlind");
+      render();
+      return;
+    }
+
+    if (game.phase === "kingSwap" && current.human) {
+      await humanKingPick(me.id, idx);
+    }
+  }
+
+  async function onOppCard(pid, idx) {
+    if (inputLocked()) return;
+    const current = game.players[game.current];
+    if (!current.human) return;
+
+    if (game.phase === "peekOpp") {
+      busy = true;
+      pushUndo();
+      await revealTemp(pid, idx, 1400);
+      remember(current, pid, idx, game.players[pid].hand[idx]);
+      resumeTurnActions();
+      busy = false;
+      return;
+    }
+
+    if (game.phase === "swap" && game.selected && game.selected.pid === current.id) {
+      busy = true;
+      pushUndo();
+      await swapCards(game.selected.pid, game.selected.idx, pid, idx);
+      game.selected = null;
+      resumeTurnActions();
+      busy = false;
+      return;
+    }
+
+    if (game.phase === "kingLook") {
+      busy = true;
+      pushUndo();
+      await revealTemp(pid, idx, 1400);
+      remember(current, pid, idx, game.players[pid].hand[idx]);
+      game.phase = "kingSwap";
+      say("kingSwap");
+      render();
+      busy = false;
+      return;
+    }
+
+    if (game.phase === "kingSwap") {
+      await humanKingPick(pid, idx);
+    }
+  }
+
+  async function humanKingPick(pid, idx) {
+    if (!game.kingFirst) {
+      game.kingFirst = { pid, idx };
+      say("pickSecond");
+      render();
+      return;
+    }
+    if (game.kingFirst.pid === pid && game.kingFirst.idx === idx) {
+      game.kingFirst = null;
+      say("kingSwap");
+      render();
+      return;
+    }
+    busy = true;
+    pushUndo();
+    await swapCards(game.kingFirst.pid, game.kingFirst.idx, pid, idx);
+    game.kingFirst = null;
+    resumeTurnActions();
+    busy = false;
+  }
+
+  async function onSkipPower() {
+    if (inputLocked() || !game.players[game.current].human) return;
+    if (game.phase === "afterSwapPower") {
+      busy = true;
+      pushUndo();
+      game.pendingPower = null;
+      offerEndTurn();
+      busy = false;
+      return;
+    }
+    if (game.phase !== "kingSwap") return;
+    busy = true;
+    pushUndo();
+    game.kingFirst = null;
+    resumeTurnActions();
+    busy = false;
+  }
+
+  /* ---------- shared mechanics ----------------------------------------- */
+  async function replaceCard(player, idx, incoming, deferMariel) {
+    const outgoing = player.hand[idx] || null;
+    const from = cardRect(player.id, idx);
+    const faceUp = player.human || Boolean(game.peeking[slotKey(player.id, idx)]);
+    player.hand[idx] = incoming;
+    remember(player, player.id, idx, incoming);
+    // Others no longer know this slot.
+    game.players.forEach((p) => {
+      if (p !== player) delete p.memory[slotKey(player.id, idx)];
+    });
+    render();
+    await wait(260);
+    if (outgoing) {
+      game.discard.push(outgoing);
+      forgetSlot(player.id, idx);
+      remember(player, player.id, idx, incoming);
+      render();
+      await sweepToDiscard(from, outgoing, faceUp);
+      if (deferMariel) game.pendingThrow = outgoing;
+      else await marielWindow(outgoing);
+    }
+  }
+
+  async function revealTemp(pid, idx, ms, visible) {
+    const key = slotKey(pid, idx);
+    const show = visible !== false;
+    if (show) {
+      game.peeking[key] = true;
+      render();
+    }
+    await wait(ms);
+    if (show) {
+      delete game.peeking[key];
+      render();
+      await wait(160);
+    }
+  }
+
+  async function swapCards(aPid, aIdx, bPid, bIdx) {
+    const A = game.players[aPid];
+    const B = game.players[bPid];
+    const tmp = A.hand[aIdx];
+    A.hand[aIdx] = B.hand[bIdx];
+    B.hand[bIdx] = tmp;
+    moveMemory(aPid, aIdx, bPid, bIdx);
+    render();
+    await wait(320);
+  }
+
+  async function beginPower(player, power) {
+    if (player.human) {
+      game.phase = power === "king" ? "kingLook" : power;
+      say(
+        power === "peekOwn" ? "peekOwn" :
+        power === "peekOpp" ? "peekOpp" :
+        power === "swap" ? "swapBlind" : "kingLook"
+      );
+      render();
+      return;
+    }
+    await aiUsePower(player, power);
+    await endTurn();
+  }
+
+  /* ---------- Mariel's Rules ------------------------------------------- */
+  async function marielWindow(card) {
+    if (!settings.mariel || !card) return;
+    if (game.phase === "roundEnd" || game.phase === "gameEnd") return;
+    if (game.marielActive) {
+      game.pendingMariel = card;
+      return;
+    }
+
+    const prev = game.phase;
+    game.marielActive = true;
+    let pending = card;
+
+    while (pending) {
+      const currentCard = pending;
+      pending = null;
+      game.phase = "mariel";
+      game.marielRank = currentCard.rank;
+      game.marielDone = false;
+      game.pendingMariel = null;
+      say("marielHint");
+      render();
+
+      // Human can act at once. Every AI waits the full thinking time
+      // after the discard before trying a known matching card.
+      const started = Date.now();
+      while (!game.marielDone && Date.now() - started < settings.thinkMs) {
+        await wait(50);
+      }
+      while (marielLock) await wait(40);
+
+      if (!game.marielDone) {
+        for (const p of game.players) {
+          if (p.human || game.marielDone) continue;
+          while (marielLock) await wait(40);
+          if (game.marielDone) break;
+          const idx = aiChooseMatch(p, currentCard.rank);
+          if (idx !== null && !game.marielDone && !animating) {
+            marielLock = true;
+            await resolveMarielThrow(p, idx);
+            marielLock = false;
+          }
+          while (marielLock) await wait(40);
+          if (game.marielDone) break;
+        }
+      }
+
+      pending = game.pendingMariel;
+      game.pendingMariel = null;
+    }
+
+    game.marielActive = false;
+    game.phase = prev === "mariel" ? "turn" : prev;
+    game.marielRank = null;
+    render();
+  }
+
+  async function humanMarielThrow(idx) {
+    const me = humanPlayer();
+    if (!me.hand[idx] || game.marielDone || marielLock || animating) return;
+    marielLock = true;
+    await resolveMarielThrow(me, idx);
+    marielLock = false;
+  }
+
+  async function resolveMarielThrow(player, idx) {
+    const card = player.hand[idx];
+    if (!card) return;
+    // Brief reveal so the table sees what was thrown.
+    game.peeking[slotKey(player.id, idx)] = true;
+    render();
+    await wait(280);
+
+    if (card.rank === game.marielRank) {
+      const from = cardRect(player.id, idx);
+      player.hand[idx] = null;
+      forgetSlot(player.id, idx);
+      game.discard.push(card);
+      noteMove("logMatchOk", { pid: player.id, card: cardLabel(card) });
+      say("matchOk", { pid: player.id });
+      delete game.peeking[slotKey(player.id, idx)];
+      render();
+      await sweepToDiscard(from, card, true);
+      // The throw counts only after the card is on the discard.
+      game.marielDone = true;
+      // A successful match is itself a new face-up discard.
+      game.pendingMariel = card;
+    } else {
+      delete game.peeking[slotKey(player.id, idx)];
+      const penalty = drawFromDeck();
+      if (penalty) player.hand.push(penalty);
+      noteMove("logMatchFail", { pid: player.id });
+      say("matchFail", { pid: player.id });
+      render();
+      await wait(550);
+    }
+  }
+
+  /* ---------- AI ------------------------------------------------------- */
+  function estimateTotal(player) {
+    let sum = 0;
+    player.hand.forEach((card, i) => {
+      if (!card) return;
+      const known = knownCard(player, player.id, i);
+      sum += known ? cardValue(known) : 6.5;
+    });
+    return sum;
+  }
+
+  function knownSlots(player) {
+    return player.hand
+      .map((card, i) => ({ i, card, known: knownCard(player, player.id, i) }))
+      .filter((s) => s.card);
+  }
+
+  function worstKnownIndex(player) {
+    let best = null;
+    knownSlots(player).forEach((s) => {
+      if (!s.known) return;
+      if (!best || cardValue(s.known) > cardValue(best.known)) best = s;
+    });
+    if (best) return best.i;
+    const unknown = knownSlots(player).find((s) => !s.known);
+    return unknown ? unknown.i : 0;
+  }
+
+  function aiChooseMatch(player, rank) {
+    const sure = knownSlots(player).find((s) => s.known && s.known.rank === rank);
+    return sure ? sure.i : null;
+  }
+
+  async function aiThink(player) {
+    game.thinkingId = player.id;
+    say("thinking");
+    render();
+    await wait(450);
+    game.thinkingId = null;
+  }
+
+  async function aiTakeTurn(player) {
+    busy = true;
+    await aiThink(player);
+
+    const aggressive = settings.strategy === "aggressive";
+    const est = estimateTotal(player);
+    const knownCount = knownSlots(player).filter((s) => s.known).length;
+    const canCall = game.tamulBy === null;
+
+    const callThreshold = aggressive ? 6 : 4;
+    const needKnown = aggressive ? 2 : 3;
+    if (canCall && est <= callThreshold && knownCount >= needKnown && (est <= 5 || aggressive)) {
+      if (est <= 5 || (aggressive && est <= 6 && Math.random() < 0.45)) {
+        await callTamul(player);
+        busy = false;
+        return;
+      }
+    }
+
+    const discard = topDiscard();
+    const discardVal = discard ? cardValue(discard) : 99;
+    const worstIdx = worstKnownIndex(player);
+    const worstVal = knownCard(player, player.id, worstIdx)
+      ? cardValue(knownCard(player, player.id, worstIdx))
+      : 7;
+
+    const takeCut = aggressive ? 5 : 3;
+    if (discard && discardVal <= takeCut && discardVal < worstVal) {
+      const taken = game.discard.pop();
+      noteMove("logSwappedFor", { pid: player.id, out: "?", in: "?" });
+      await replaceCard(player, worstIdx, taken, true);
+      if (game.pendingThrow) {
+        const thrown = game.pendingThrow;
+        game.pendingThrow = null;
+        await marielWindow(thrown);
+      }
+      await endTurn();
+      busy = false;
+      return;
+    }
+
+    // Draw and decide. The human must not see the AI's drawn card.
+    const drawn = drawFromDeck();
+    noteMove("logDrew", { pid: player.id });
+    render();
+    await wait(320);
+
+    const drawnVal = cardValue(drawn);
+    const power = powerOf(drawn);
+    const keepCut = aggressive ? 5 : 4;
+    const shouldKeep = drawnVal <= keepCut || drawnVal + 1 < worstVal;
+
+    if (shouldKeep) {
+      noteMove("logSwappedFor", { pid: player.id, out: "?", in: "?" });
+      await replaceCard(player, worstIdx, drawn, true);
+      if (power && (aggressive || Math.random() < 0.7)) {
+        noteMove("logPower", { pid: player.id });
+        await aiUsePower(player, power);
+      }
+      if (game.pendingThrow) {
+        const thrown = game.pendingThrow;
+        game.pendingThrow = null;
+        await marielWindow(thrown);
+      }
+      await endTurn();
+      busy = false;
+      return;
+    }
+
+    if (power) {
+      noteMove("logPower", { pid: player.id });
+      await aiUsePower(player, power);
+    }
+    const seat = document.querySelector('.seat[data-pid="' + player.id + '"]');
+    const seatCard = seat && seat.querySelector(".card");
+    const from = seatCard ? seatCard.getBoundingClientRect() : (seat ? seat.getBoundingClientRect() : null);
+    game.discard.push(drawn);
+    noteMove("logDiscarded", { pid: player.id, card: cardLabel(drawn) });
+    render();
+    await sweepToDiscard(from, drawn, false);
+    await marielWindow(drawn);
+    await endTurn();
+    busy = false;
+  }
+
+  async function aiUsePower(player, power) {
+    const aggressive = settings.strategy === "aggressive";
+    if (!aggressive && Math.random() < 0.25 && power !== "peekOwn") {
+      // Friendly sometimes skips riskier powers.
+      if (power === "swap" || power === "king") return;
+    }
+
+    if (power === "peekOwn") {
+      const unknown = knownSlots(player).find((s) => !s.known);
+      const idx = unknown ? unknown.i : 0;
+      if (player.hand[idx]) {
+        await revealTemp(player.id, idx, 900, false);
+        remember(player, player.id, idx, player.hand[idx]);
+      }
+      return;
+    }
+
+    const opponents = game.players.filter((p) => p.id !== player.id && p.hand.some(Boolean));
+    if (!opponents.length) return;
+    const opp = opponents[Math.floor(Math.random() * opponents.length)];
+    const oppIdxs = opp.hand.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
+    const oi = oppIdxs[Math.floor(Math.random() * oppIdxs.length)];
+
+    if (power === "peekOpp") {
+      await revealTemp(opp.id, oi, 900, false);
+      remember(player, opp.id, oi, opp.hand[oi]);
+      return;
+    }
+
+    if (power === "swap") {
+      const mine = worstKnownIndex(player);
+      // Swap a known high card, or any card if aggressive.
+      if (aggressive || (knownCard(player, player.id, mine) && cardValue(knownCard(player, player.id, mine)) >= 8)) {
+        await swapCards(player.id, mine, opp.id, oi);
+      }
+      return;
+    }
+
+    if (power === "king") {
+      await revealTemp(opp.id, oi, 900, false);
+      remember(player, opp.id, oi, opp.hand[oi]);
+      const seen = opp.hand[oi];
+      const mine = worstKnownIndex(player);
+      const myKnown = knownCard(player, player.id, mine);
+      if (seen && myKnown && cardValue(myKnown) > cardValue(seen) + (aggressive ? 0 : 2)) {
+        await swapCards(player.id, mine, opp.id, oi);
+      }
+    }
+  }
+
+  /* ---------- rendering ------------------------------------------------ */
+  function cardEl(card, opts) {
+    const el = document.createElement("div");
+    const faceUp = opts.faceUp;
+    el.className = "card " + (card ? (faceUp ? "face-up" : "face-down") : "empty");
+    if (card && faceUp) {
+      if (card.red) el.classList.add("red");
+      el.innerHTML =
+        '<span class="rank">' + card.rank + "</span>" +
+        '<span class="suit">' + card.glyph + "</span>" +
+        '<span class="pip">' + card.glyph + "</span>";
+    }
+    if (opts.clickable) el.classList.add("clickable");
+    if (opts.selected) el.classList.add("selected");
+    if (opts.peek) el.classList.add("peek", "flipping");
+    if (opts.dealing) el.classList.add("dealing");
+    if (opts.flipping) el.classList.add("flipping");
+    if (opts.pid !== undefined) el.dataset.pid = String(opts.pid);
+    if (opts.idx !== undefined) el.dataset.idx = String(opts.idx);
+    if (opts.dropOwn) el.dataset.drop = "own";
+    if (opts.draggable) {
+      el.classList.add("draggable");
+      enableDrag(el, opts.draggable);
+    }
+    if (opts.onClick) {
+      el.addEventListener("click", () => {
+        if (el.dataset.dragged === "1") {
+          el.dataset.dragged = "0";
+          return;
+        }
+        run(opts.onClick);
+      });
+    }
+    return el;
+  }
+
+  let dragState = null;
+
+  function enableDrag(el, kind) {
+    el.addEventListener("pointerdown", (e) => {
+      if (inputLocked() || (e.button && e.button !== 0)) return;
+      dragState = {
+        kind,
+        el,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        ghost: null
+      };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!dragState || dragState.el !== el) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.moved && (dx * dx + dy * dy) < 36) return;
+      dragState.moved = true;
+      el.classList.add("dragging");
+      el.dataset.dragged = "1";
+      if (!dragState.ghost) {
+        const ghost = el.cloneNode(true);
+        ghost.classList.add("drag-ghost");
+        ghost.classList.remove("dragging", "clickable", "draggable");
+        ghost.style.width = el.offsetWidth + "px";
+        ghost.style.height = el.offsetHeight + "px";
+        document.body.appendChild(ghost);
+        dragState.ghost = ghost;
+      }
+      dragState.ghost.style.left = e.clientX + "px";
+      dragState.ghost.style.top = e.clientY + "px";
+      highlightDrop(e.clientX, e.clientY, kind);
+      e.preventDefault();
+    });
+    el.addEventListener("pointerup", (e) => {
+      if (!dragState || dragState.el !== el) return;
+      const moved = dragState.moved;
+      const ghost = dragState.ghost;
+      dragState = null;
+      el.classList.remove("dragging");
+      if (ghost) ghost.remove();
+      clearDropHover();
+      if (!moved) return;
+      const target = dropTargetAt(e.clientX, e.clientY, kind);
+      if (target) run(() => onDropCard(kind, target));
+    });
+    el.addEventListener("pointercancel", () => {
+      if (!dragState || dragState.el !== el) return;
+      if (dragState.ghost) dragState.ghost.remove();
+      dragState = null;
+      el.classList.remove("dragging");
+      clearDropHover();
+    });
+  }
+
+  function dropTargetAt(x, y, kind) {
+    const node = document.elementFromPoint(x, y);
+    if (!node) return null;
+    if (kind === "drawn" || kind === "discard") {
+      const card = node.closest("[data-drop='own']");
+      if (card) return { type: "own", idx: Number(card.dataset.idx) };
+    }
+    if (kind === "drawn") {
+      const pile = node.closest("#discard-pile");
+      if (pile) return { type: "discard" };
+    }
+    return null;
+  }
+
+  function highlightDrop(x, y, kind) {
+    clearDropHover();
+    const target = dropTargetAt(x, y, kind);
+    if (!target) return;
+    if (target.type === "own") {
+      const card = document.querySelector("[data-drop='own'][data-idx='" + target.idx + "']");
+      if (card) card.classList.add("drop-hover");
+    } else if (target.type === "discard") {
+      const pile = document.getElementById("discard-pile");
+      if (pile) pile.classList.add("drop-hover");
+    }
+  }
+
+  function clearDropHover() {
+    document.querySelectorAll(".drop-hover").forEach((n) => n.classList.remove("drop-hover"));
+  }
+
+  async function onDropCard(kind, target) {
+    if (inputLocked()) return;
+    if (kind === "drawn" && target.type === "own" && game.phase === "drawn") {
+      await onOwnCard(target.idx);
+      return;
+    }
+    if (kind === "drawn" && target.type === "discard" && game.phase === "drawn") {
+      await onDiscardDrawn();
+      return;
+    }
+    if (kind === "discard" && target.type === "own" && game.phase === "turn") {
+      await onTakeDiscard();
+      if (game.phase === "takeDiscard") await onOwnCard(target.idx);
+    }
+  }
+
+  function isFaceUp(pid, idx) {
+    if (!game) return false;
+    if (game.phase === "roundEnd" || game.phase === "gameEnd") return true;
+    return Boolean(game.peeking[slotKey(pid, idx)]);
+  }
+
+  let hintEl = null;
+  let lastHintKey = "";
+
+  function getHintEl() {
+    if (!hintEl) {
+      hintEl = document.createElement("div");
+      hintEl.id = "hint";
+      hintEl.className = "hint empty";
+    }
+    return hintEl;
+  }
+
+  function syncHint() {
+    const el = getHintEl();
+    const text = statusText();
+    if (text === lastHintKey) {
+      el.textContent = text;
+      el.classList.toggle("empty", !text);
+      el.classList.remove("leave");
+      return;
+    }
+    lastHintKey = text;
+    el.classList.remove("leave", "enter");
+    if (text) {
+      el.textContent = text;
+      el.classList.remove("empty");
+      void el.offsetWidth;
+      el.classList.add("enter");
+    } else {
+      el.textContent = "";
+      el.classList.add("empty");
+    }
+  }
+
+  async function fadeHintOut() {
+    const el = getHintEl();
+    if (!el.textContent || el.classList.contains("empty")) return;
+    el.classList.remove("enter");
+    el.classList.add("leave");
+    await wait(240);
+    el.classList.remove("leave");
+    el.classList.add("empty");
+    el.textContent = "";
+    lastHintKey = "";
+  }
+
+  function render(extra) {
+    fitViewport();
+    document.documentElement.lang = settings.lang === "pt" ? "pt-BR" : settings.lang;
+    $("status").textContent = "";
+    $("btn-new").textContent = t("newGame");
+    syncLangButton();
+
+    const table = $("table");
+    table.innerHTML = "";
+    if (!game) {
+      delete table.dataset.stage;
+      table.classList.remove("ended");
+      return;
+    }
+    table.dataset.stage = game.phase;
+    table.classList.toggle("ended", game.phase === "roundEnd" || game.phase === "gameEnd");
+
+    const opponents = document.createElement("div");
+    opponents.className = "opponents zone-ai";
+    game.players.filter((p) => !p.human).forEach((p) => opponents.appendChild(seatEl(p, extra)));
+    table.appendChild(opponents);
+
+    // Draw + discard
+    const piles = document.createElement("div");
+    piles.className = "piles";
+
+    const drawPile = document.createElement("div");
+    drawPile.className = "pile" + (canClickDraw() ? " clickable" : "");
+    drawPile.innerHTML = '<div class="label">' + t("draw") + "</div>";
+    const drawSlot = document.createElement("div");
+    drawSlot.className = "slot";
+    const back = cardEl({ rank: "", glyph: "", red: false }, {
+      faceUp: false,
+      clickable: canClickDraw(),
+      onClick: canClickDraw() ? onDrawPile : null
+    });
+    drawSlot.appendChild(back);
+    drawPile.appendChild(drawSlot);
+    if (canClickDraw()) drawPile.addEventListener("click", () => run(onDrawPile));
+    piles.appendChild(drawPile);
+
+    const discPile = document.createElement("div");
+    discPile.id = "discard-pile";
+    discPile.className = "pile" + (canClickDiscard() ? " clickable" : "");
+    discPile.innerHTML = '<div class="label">' + t("discard") + "</div>";
+    const discSlot = document.createElement("div");
+    discSlot.className = "slot";
+    const top = topDiscard();
+    discSlot.appendChild(cardEl(top, {
+      faceUp: true,
+      clickable: canClickDiscard(),
+      draggable: canClickDiscard() ? "discard" : null,
+      onClick: canClickDiscard() ? onTakeDiscard : null
+    }));
+    discPile.appendChild(discSlot);
+    if (canClickDiscard()) {
+      discPile.addEventListener("click", (e) => {
+        if (e.target.closest(".card") && e.target.closest(".card").dataset.dragged === "1") return;
+        run(onTakeDiscard);
+      });
+    }
+    piles.appendChild(discPile);
+
+    drawPile.classList.add("draw-pile");
+
+    const mid = document.createElement("div");
+    mid.className = "zone-mid center-stage";
+
+    const left = document.createElement("div");
+    left.className = "draw-left";
+    const held = document.createElement("div");
+    held.className = "held";
+    const showDrawn = Boolean(
+      game.drawn &&
+      game.players[game.current] &&
+      game.players[game.current].human &&
+      game.phase !== "mariel" &&
+      game.phase !== "awaitEnd" &&
+      game.phase !== "turn"
+    );
+    const drawnPower = showDrawn ? powerOf(game.drawn) : null;
+    const power = document.createElement("div");
+    power.className = "drawn-power";
+    power.textContent = drawnPower ? powerLabel(drawnPower) : "";
+    left.appendChild(power);
+    if (showDrawn) {
+      held.appendChild(cardEl(game.drawn, {
+        faceUp: true,
+        draggable: game.phase === "drawn" ? "drawn" : null
+      }));
+    } else {
+      const slot = document.createElement("div");
+      slot.className = "held-slot";
+      held.appendChild(slot);
+    }
+    left.appendChild(held);
+
+    const right = document.createElement("div");
+    right.className = "draw-right";
+    right.appendChild(discPile);
+
+    mid.appendChild(left);
+    mid.appendChild(drawPile);
+    mid.appendChild(right);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    if (game.phase === "initialPeek") {
+      actions.appendChild(btn(t("play"), onReady, false, "play"));
+    } else if (game.phase === "turn" && game.players[game.current].human) {
+      actions.appendChild(btn(t("draw"), onDrawPile, false, "draw"));
+      actions.appendChild(btn(t("takeDiscard"), onTakeDiscard, !topDiscard(), "take"));
+      if (game.tamulBy === null) actions.appendChild(btn(t("tamul"), onTamul, false, "tamul"));
+    } else if (game.phase === "drawn" && game.players[game.current].human) {
+      actions.appendChild(btn(t("swap"), onSwapDrawn, false, "swap"));
+      actions.appendChild(btn(t("usePower"), onUsePower, !powerOf(game.drawn) || game.powerUsed, "power"));
+      actions.appendChild(btn(t("discard"), onDiscardDrawn, false, "discard"));
+      actions.appendChild(btn(t("endTurn"), onEndTurn, false, "end"));
+      actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
+    } else if (game.phase === "takeDiscard" && game.players[game.current].human) {
+      actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
+    } else if (game.phase === "afterSwapPower" && game.players[game.current].human) {
+      actions.appendChild(btn(t("usePower"), onUsePower, false, "power"));
+      actions.appendChild(btn(t("endTurn"), onEndTurn, false, "end"));
+      actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
+    } else if (["peekOwn", "peekOpp", "swap", "kingLook"].includes(game.phase) && game.players[game.current].human) {
+      actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
+    } else if (game.phase === "kingSwap" && game.players[game.current].human) {
+      actions.appendChild(btn(t("skip"), onSkipPower, false, "skip"));
+      actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
+    } else if (game.phase === "awaitEnd" && game.players[game.current].human) {
+      actions.appendChild(btn(t("endTurn"), onEndTurn, false, "end"));
+    }
+    if (canUndo()) actions.appendChild(btn(t("undo"), onUndo, false, "undo"));
+    const dock = document.createElement("div");
+    dock.className = "play-dock";
+    syncHint();
+    dock.appendChild(getHintEl());
+    dock.appendChild(actions);
+
+    const humanZone = document.createElement("div");
+    humanZone.className = "zone-human";
+    humanZone.appendChild(seatEl(humanPlayer(), extra));
+
+    const playerRow = document.createElement("div");
+    playerRow.className = "player-row";
+    playerRow.appendChild(dock);
+    playerRow.appendChild(humanZone);
+
+    const log = document.createElement("div");
+    log.className = "mini-log";
+    log.id = "mini-log";
+    const roundLine = document.createElement("div");
+    roundLine.className = "log-round";
+    roundLine.textContent = t("round") + " " + game.round;
+    log.appendChild(roundLine);
+    logGroups().forEach((group) => {
+      const who = document.createElement("div");
+      who.className = "log-who";
+      who.textContent = group.name;
+      log.appendChild(who);
+      group.entries.forEach((entry) => {
+        const line = document.createElement("div");
+        line.textContent = logText(entry);
+        log.appendChild(line);
+      });
+    });
+
+    const midBand = document.createElement("div");
+    midBand.className = "mid-band";
+    table.appendChild(midBand);
+
+    const playerBand = document.createElement("div");
+    playerBand.className = "player-band";
+    playerBand.appendChild(playerRow);
+    table.appendChild(playerBand);
+    table.appendChild(log);
+    table.appendChild(mid);
+    fitCardsToZones();
+    fitCenterStage();
+    centerDrawDeck();
+    alignCardColumns();
+
+    if (game.phase === "roundEnd" || game.phase === "gameEnd") {
+      const end = document.createElement("div");
+      end.className = "end-panel";
+      const totals = document.createElement("div");
+      totals.className = "totals";
+      totals.innerHTML = game.players.map((p, i) => {
+        const tot = game.lastTotals ? game.lastTotals[i] : handTotal(p);
+        const add = game.lastRoundScores ? game.lastRoundScores[i] : 0;
+        return p.name + ": " + t("total") + " " + tot + " → +" + add;
+      }).join("<br>");
+      end.appendChild(totals);
+      const row = document.createElement("div");
+      row.className = "end-actions";
+      if (game.phase === "roundEnd") {
+        row.appendChild(btn(t("nextRound"), async () => {
+          game.round += 1;
+          await startRound();
+        }, false, "next"));
+      }
+      end.appendChild(row);
+      table.appendChild(end);
+    }
+  }
+
+  function seatEl(player, extra) {
+    const seat = document.createElement("div");
+    seat.className = "seat";
+    seat.dataset.pid = String(player.id);
+    if (game.players[game.current] === player && game.phase !== "roundEnd" && game.phase !== "gameEnd" && game.phase !== "initialPeek") {
+      seat.classList.add("active");
+    }
+    if (game.thinkingId === player.id) seat.classList.add("thinking");
+
+    const who = document.createElement("div");
+    who.className = "who";
+    who.textContent = player.name + " - " + player.score + (game.thinkingId === player.id ? " · " + t("thinking") : "");
+    seat.appendChild(who);
+
+    const hand = document.createElement("div");
+    hand.className = "hand" + (player.hand.length > 4 ? " wide" : "");
+    player.hand.forEach((card, idx) => {
+      const faceUp = isFaceUp(player.id, idx);
+      const clickable = cardClickable(player, idx);
+      const selected =
+        (game.selected && game.selected.pid === player.id && game.selected.idx === idx) ||
+        (game.kingFirst && game.kingFirst.pid === player.id && game.kingFirst.idx === idx);
+      hand.appendChild(cardEl(card, {
+        faceUp,
+        clickable,
+        selected,
+        pid: player.id,
+        idx,
+        dropOwn: player.human && (game.phase === "drawn" || game.phase === "turn" || game.phase === "takeDiscard"),
+        peek: Boolean(game.peeking[slotKey(player.id, idx)]) && game.phase !== "roundEnd" && game.phase !== "gameEnd",
+        flipping: game.phase === "roundEnd" || game.phase === "gameEnd",
+        dealing: extra && extra.dealing === slotKey(player.id, idx),
+        onClick: clickable
+          ? () => (player.human ? onOwnCard(idx) : onOppCard(player.id, idx))
+          : (game.phase === "mariel" && player.human && card
+            ? () => onOwnCard(idx)
+            : null)
+      }));
+    });
+    seat.appendChild(hand);
+    return seat;
+  }
+
+  function cardClickable(player, idx) {
+    if (!player.hand[idx] && game.phase !== "takeDiscard" && game.phase !== "drawn") return false;
+    const current = game.players[game.current];
+    if (animating) return false;
+    if (game.phase === "mariel" && player.human && player.hand[idx] && !game.marielDone && !marielLock) return true;
+    if (!current.human) return false;
+    if ((game.phase === "drawn" || game.phase === "takeDiscard") && player.human) return true;
+    if (game.phase === "peekOwn" && player.human && player.hand[idx]) return true;
+    if (game.phase === "peekOpp" && !player.human && player.hand[idx]) return true;
+    if (game.phase === "swap" && player.hand[idx]) {
+      if (player.human) return true;
+      return Boolean(game.selected);
+    }
+    if (game.phase === "kingLook" && !player.human && player.hand[idx]) return true;
+    if (game.phase === "kingSwap" && player.hand[idx]) return true;
+    return false;
+  }
+
+  function canClickDraw() {
+    return game && !animating && game.phase === "turn" && game.players[game.current].human;
+  }
+  function canClickDiscard() {
+    return game && !animating && game.phase === "turn" && game.players[game.current].human && topDiscard();
+  }
+
+  function btn(label, onClick, disabled, extraClass) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    if (extraClass) b.classList.add(extraClass);
+    if (disabled) b.disabled = true;
+    else b.addEventListener("click", () => { if (!inputLocked()) run(onClick); });
+    return b;
+  }
+
+  function houseRulesHtml() {
+    const L = I18N[settings.lang];
+    return HOUSE_RULES.map((rule) => {
+      const items = L[rule.itemsKey] || [];
+      return '<div id="info-' + rule.id + '"><h3>' + t(rule.titleKey) + "</h3><ul>" +
+        items.map((item, i) => "<li" + (i > 0 ? ' class="sub"' : "") + ">" + item + "</li>").join("") +
+        "</ul></div>";
+    }).join("");
+  }
+
+  /* ---------- modals --------------------------------------------------- */
+  function openInfo(opts) {
+    const L = I18N[settings.lang];
+    const block = (title, items) =>
+      "<h3>" + title + "</h3><ul>" + items.map((x) => "<li>" + x + "</li>").join("") + "</ul>";
+    $("info-modal").innerHTML =
+      '<button class="modal-x" type="button" id="info-close" aria-label="' + t("close") + '">×</button>' +
+      '<div class="modal-scroll" id="info-scroll">' +
+      "<h2>" + t("howTo") + "</h2>" +
+      block(t("turnOptions"), L.rulesTurns) +
+      block(t("cardPowers"), L.rulesPowers) +
+      block(t("scoring"), L.rulesScore) +
+      houseRulesHtml() +
+      "</div>";
+    $("info-overlay").classList.add("open");
+    $("info-close").onclick = () => $("info-overlay").classList.remove("open");
+    const scroller = $("info-scroll");
+    if (opts && opts.scrollTo) {
+      const target = $("info-" + opts.scrollTo);
+      if (target) scroller.scrollTop = Math.max(0, target.offsetTop - 8);
+    } else {
+      scroller.scrollTop = 0;
+    }
+  }
+
+  function openSettings() {
+    const thinkSec = (settings.thinkMs / 1000).toFixed(1);
+    const thinkVal = settings.thinkMs / 1000;
+    const moveSec = (settings.moveMs / 1000).toFixed(1);
+    const moveVal = settings.moveMs / 1000;
+    const dots = [];
+    for (let v = 0.5; v <= 5; v += 0.5) {
+      dots.push('<i class="' + (v === thinkVal ? "on" : "") + '"></i>');
+    }
+    $("settings-modal").innerHTML =
+      '<button class="modal-x" type="button" id="settings-close" aria-label="' + t("close") + '">×</button>' +
+      '<div class="modal-scroll" id="settings-scroll">' +
+      "<h2>" + t("settings") + "</h2>" +
+      '<div class="field"><label>' + t("strategy") +
+      '<button class="info-bubble-btn" id="strat-info-btn" type="button" aria-label="' + t("strategy") + '">i</button></label>' +
+      '<div class="seg" id="strat-row"></div>' +
+      '<div class="info-box" id="strat-info" hidden>' + t("strategyHelp") + "</div></div>" +
+      '<div class="field"><label>' + t("players") + '</label><div class="seg" id="player-row"></div></div>' +
+      '<div class="field"><label>' + t("moveTime") + " (" + moveSec + t("seconds") + ")" +
+      '<button class="info-bubble-btn" id="move-info-btn" type="button" aria-label="' + t("moveTime") + '">i</button></label>' +
+      '<input id="move-range" type="range" min="0.2" max="1" step="0.1" value="' + moveVal + '">' +
+      '<div class="info-box" id="move-info" hidden>' + t("moveHelp") + "</div></div>" +
+      '<div class="field"><div class="row"><label>' + t("mariel") +
+      '<button class="info-bubble-btn" id="mariel-info" type="button" aria-label="' + t("mariel") + '">i</button></label>' +
+      '<button class="toggle' + (settings.mariel ? " on" : "") + '" id="mariel-toggle" type="button"></button></div>' +
+      '<div class="think-block' + (settings.mariel ? "" : " off") + '">' +
+      '<label>' + t("thinkTime") + " (" + thinkSec + t("seconds") + ")" +
+      '<button class="info-bubble-btn" id="think-info-btn" type="button" aria-label="' + t("thinkTime") + '">i</button></label>' +
+      '<input id="think-range" type="range" min="0.5" max="5" step="0.5" value="' + thinkVal + '"' + (settings.mariel ? "" : " disabled") + ">" +
+      '<div class="slider-dots" id="think-dots">' + dots.join("") + "</div>" +
+      '<div class="info-box" id="think-info" hidden>' + t("thinkHelp") + "</div></div></div>" +
+      "</div>";
+
+    $("think-range").oninput = (e) => {
+      if (!settings.mariel) return;
+      settings.thinkMs = Math.round(Number(e.target.value) * 1000);
+      saveSettings();
+      openSettings();
+    };
+    $("move-range").oninput = (e) => {
+      settings.moveMs = Math.round(Number(e.target.value) * 1000);
+      saveSettings();
+      openSettings();
+    };
+    $("move-info-btn").onclick = (e) => {
+      e.preventDefault();
+      $("move-info").hidden = !$("move-info").hidden;
+    };
+
+    const stratRow = $("strat-row");
+    [["friendly", t("friendly")], ["aggressive", t("aggressive")]].forEach(([id, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = settings.strategy === id ? "on" : "";
+      b.textContent = label;
+      b.onclick = () => { settings.strategy = id; saveSettings(); openSettings(); };
+      stratRow.appendChild(b);
+    });
+
+    const playerRow = $("player-row");
+    [2, 3, 4].forEach((n) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = settings.players === n ? "on" : "";
+      b.textContent = String(n);
+      b.onclick = () => {
+        settings.players = n;
+        saveSettings();
+        openSettings();
+        newGame();
+      };
+      playerRow.appendChild(b);
+    });
+
+    $("mariel-toggle").onclick = () => {
+      settings.mariel = !settings.mariel;
+      saveSettings();
+      openSettings();
+    };
+    $("think-info-btn").onclick = (e) => {
+      e.preventDefault();
+      $("think-info").hidden = !$("think-info").hidden;
+    };
+    $("strat-info-btn").onclick = (e) => {
+      e.preventDefault();
+      $("strat-info").hidden = !$("strat-info").hidden;
+    };
+    $("mariel-info").onclick = (e) => {
+      e.preventDefault();
+      $("settings-overlay").classList.remove("open");
+      openInfo({ scrollTo: "mariel" });
+    };
+    $("settings-close").onclick = () => $("settings-overlay").classList.remove("open");
+    $("settings-overlay").classList.add("open");
+  }
+
+  function syncLangButton() {
+    const btn = $("btn-lang");
+    if (!btn) return;
+    btn.textContent = FLAGS[settings.lang] || "";
+    btn.setAttribute("aria-label", (I18N[settings.lang] && I18N[settings.lang].langName) || "language");
+  }
+
+  function closeLangMenu() {
+    const menu = $("lang-menu");
+    const btn = $("btn-lang");
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function openLangMenu() {
+    const menu = $("lang-menu");
+    menu.replaceChildren();
+    ["es", "en", "pt"].forEach((code) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "option");
+      b.className = settings.lang === code ? "on" : "";
+      b.textContent = I18N[code].langName;
+      b.onclick = (e) => {
+        e.stopPropagation();
+        settings.lang = code;
+        saveSettings();
+        refreshNames();
+        syncLangButton();
+        closeLangMenu();
+        if ($("info-overlay").classList.contains("open")) openInfo();
+        if ($("settings-overlay").classList.contains("open")) openSettings();
+        render();
+      };
+      menu.appendChild(b);
+    });
+    menu.hidden = false;
+    $("btn-lang").setAttribute("aria-expanded", "true");
+  }
+
+  $("btn-info").onclick = () => { if (!animating) { closeLangMenu(); openInfo(); } };
+  $("btn-lang").onclick = (e) => {
+    e.stopPropagation();
+    if (animating) return;
+    if ($("lang-menu").hidden) openLangMenu();
+    else closeLangMenu();
+  };
+  $("btn-theme").onclick = () => {
+    if (animating) return;
+    closeLangMenu();
+    settings.dark = !settings.dark;
+    saveSettings();
+    applyTheme();
+  };
+  $("btn-new").onclick = () => { if (!animating) { closeLangMenu(); newGame(); } };
+  $("btn-settings").onclick = () => { if (!animating) { closeLangMenu(); openSettings(); } };
+  document.addEventListener("click", (e) => {
+    const menu = $("lang-menu");
+    if (!menu || menu.hidden) return;
+    if (e.target === $("btn-lang") || menu.contains(e.target)) return;
+    closeLangMenu();
+  });
+  syncLangButton();
+  window.addEventListener("resize", () => {
+    fitViewport();
+    fitCardsToZones();
+    fitCenterStage();
+    centerDrawDeck();
+    alignCardColumns();
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+      fitViewport();
+      fitCardsToZones();
+      fitCenterStage();
+      centerDrawDeck();
+      alignCardColumns();
+    });
+  }
+  $("info-overlay").addEventListener("click", (e) => {
+    if (e.target.id === "info-overlay") $("info-overlay").classList.remove("open");
+  });
+  $("settings-overlay").addEventListener("click", (e) => {
+    if (e.target.id === "settings-overlay") $("settings-overlay").classList.remove("open");
+  });
+
+  newGame();
+  </script>
+</body>
+</html>
