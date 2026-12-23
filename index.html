@@ -1076,6 +1076,7 @@
         { text: "Match counts only when the card is on the discard.", sub: true },
         { text: "Miss: card stays, draw a face-down penalty.", sub: true },
         { text: "First successful throw ends the window.", sub: true },
+        { text: "After Tamul, the caller cannot throw. Others still can until the round ends.", sub: true },
         "No points. Score is rounds won.",
         { text: "Round win: +1.", sub: true },
         { text: "Lowest total wins. Ties share the win.", sub: true }
@@ -1195,6 +1196,7 @@
         { text: "El acierto cuenta solo cuando la carta está en el descarte.", sub: true },
         { text: "Fallo: la carta se queda y robas un castigo boca abajo.", sub: true },
         { text: "El primer acierto cierra la ventana.", sub: true },
+        { text: "Tras Tamul, quien cantó no puede lanzar. Los demás sí, hasta el fin de la ronda.", sub: true },
         "No hay puntos. La puntuación son las rondas ganadas.",
         { text: "Ganar la ronda: +1.", sub: true },
         { text: "Gana el total más bajo. Los empates comparten la victoria.", sub: true }
@@ -1314,6 +1316,7 @@
         { text: "O acerto só vale quando a carta está no descarte.", sub: true },
         { text: "Erro: a carta fica e o jogador compra uma penalidade virada para baixo.", sub: true },
         { text: "O primeiro acerto encerra a janela.", sub: true },
+        { text: "Depois de Tamul, quem chamou não pode jogar. Os outros ainda podem, até o fim da rodada.", sub: true },
         "Não há pontos. A pontuação são as rodadas vencidas.",
         { text: "Vencer a rodada: +1.", sub: true },
         { text: "Vence o menor total. Empates dividem a vitória.", sub: true }
@@ -2570,7 +2573,7 @@
     if (!game) return;
 
     // Mariel reaction: human may throw one card, until someone matches.
-    if (game.phase === "mariel" && settings.mariel && !marielLock && !animating && !game.marielDone && !marielAlreadyThrown(humanPlayer())) {
+    if (game.phase === "mariel" && settings.mariel && !marielLock && !animating && !game.marielDone && marielCanThrow(humanPlayer())) {
       await humanMarielThrow(idx);
       return;
     }
@@ -2793,6 +2796,12 @@
     return Boolean(game && game.marielThrown && player && game.marielThrown[player.id]);
   }
 
+  function marielCanThrow(player) {
+    if (!game || !player) return false;
+    if (game.tamulBy === player.id) return false;
+    return !marielAlreadyThrown(player);
+  }
+
   async function marielWindow(card) {
     if (!settings.mariel || !card) return;
     if (game.phase === "roundEnd" || game.phase === "gameEnd") return;
@@ -2820,7 +2829,7 @@
 
     if (!game.marielDone) {
       for (const p of game.players) {
-        if (p.human || game.marielDone || marielAlreadyThrown(p)) continue;
+        if (p.human || game.marielDone || !marielCanThrow(p)) continue;
         while (marielLock) await wait(40);
         if (game.marielDone) break;
         const idx = aiChooseMatch(p, card.rank);
@@ -2849,7 +2858,7 @@
 
   async function humanMarielThrow(idx) {
     const me = humanPlayer();
-    if (!me.hand[idx] || game.marielDone || marielLock || animating || marielAlreadyThrown(me)) return;
+    if (!me.hand[idx] || game.marielDone || marielLock || animating || !marielCanThrow(me)) return;
     marielLock = true;
     await resolveMarielThrow(me, idx);
     marielLock = false;
@@ -2857,7 +2866,7 @@
 
   async function resolveMarielThrow(player, idx) {
     const card = player.hand[idx];
-    if (!card || game.marielDone || marielAlreadyThrown(player)) return;
+    if (!card || game.marielDone || !marielCanThrow(player)) return;
     if (!game.marielThrown) game.marielThrown = {};
     game.marielThrown[player.id] = true;
     // Brief reveal so the table sees what was thrown.
@@ -3501,7 +3510,7 @@
         draggable: canDragHand(player, idx) ? "hand" : null,
         onClick: clickable
           ? () => (player.human ? onOwnCard(idx) : onOppCard(player.id, idx))
-          : (game.phase === "mariel" && player.human && card
+          : (game.phase === "mariel" && player.human && card && marielCanThrow(player)
             ? () => onOwnCard(idx)
             : null)
       }));
@@ -3514,7 +3523,7 @@
     if (!player.hand[idx] && game.phase !== "takeDiscard" && game.phase !== "drawn") return false;
     const current = game.players[game.current];
     if (animating) return false;
-    if (game.phase === "mariel" && player.human && player.hand[idx] && !game.marielDone && !marielLock && !marielAlreadyThrown(player)) return true;
+    if (game.phase === "mariel" && player.human && player.hand[idx] && !game.marielDone && !marielLock && marielCanThrow(player)) return true;
     if (!current.human) return false;
     if ((game.phase === "drawn" || game.phase === "takeDiscard") && player.human) return true;
     if (game.phase === "peekOwn" && player.human && player.hand[idx]) return true;
