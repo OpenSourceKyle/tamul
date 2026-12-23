@@ -456,6 +456,7 @@
     }
     .held .card { animation: deal-in 280ms ease both; }
     .held .card.draggable { cursor: grab; touch-action: none; }
+    .card.draggable { cursor: grab; touch-action: none; }
     .card.dragging { opacity: 0.35; }
     .card.drop-hover { box-shadow: 0 0 0 2px var(--ok); }
     .pile.drop-hover .slot { box-shadow: 0 0 0 2px var(--ok); border-radius: var(--radius); }
@@ -983,20 +984,20 @@
       thinking: "Thinking…",
       settings: "Settings",
       language: "Language",
-      thinkTime: "AI thinking time",
-      moveTime: "Card move speed",
-      strategy: "AI strategy",
-      aggressive: "Aggressive",
-      friendly: "Friendly",
+      thinkTime: "Wait time between turns",
+      moveTime: "Card animation speed",
+      strategy: "Difficulty",
+      aggressive: "Hard",
+      friendly: "Easy",
       mariel: "Mariel's Rules",
       players: "Players",
       darkMode: "Dark / light mode",
       close: "Close",
-      thinkHelp: "When Mariel's Rules are on, the AI waits this long before throwing a matching card. That pause lets you throw first if you have the same rank.",
       moveHelp: "How long a card takes to move, including swaps. No other action is accepted while that move is playing.",
-      strategyHelp: "Friendly plays safer: fewer risky peeks and swaps, and less likely to call Tamul or gamble on a match. Aggressive hunts low cards, peeks and swaps more, calls Tamul earlier, and tries matching discards more often.",
+      strategyHelp: "Easy plays safer: fewer risky peeks and swaps, and less likely to call Tamul or gamble on a match. Hard hunts low cards, peeks and swaps more, calls Tamul earlier, and tries matching discards more often.",
       howTo: "How to play",
       about: "Tamul is an in-house version of the card game Tamalou.",
+      aboutMore: "Players try to finish each round with the lowest card total.",
       turnOptions: "Turn options",
       cardPowers: "Card powers",
       scoring: "Scoring",
@@ -1050,34 +1051,34 @@
       emptyPile: "Deck reshuffled.",
       cannotTamul: "Tamul is only available on your turn, before acting.",
       rulesTurns: [
-        "Draw from the deck, look at the card, then swap it with one of yours, discard it, or use its power. Using a power does not discard the card. You may still swap or discard before ending the turn.",
-        "Take the top discard. You must replace one of your cards with it.",
-        "Call Tamul instead of acting, if you believe your total is 5 or less."
+        "Draw, look, then swap, discard, or use the power.",
+        "Take the top discard and replace one of your cards.",
+        "Call Tamul instead of acting.",
+        "You start round 1. Later, the previous winner starts."
       ],
       rulesPowers: [
-        "After drawing from the deck, you may use that card's power without discarding it. Using a power is optional. You may swap or discard afterward. The drawn card is discarded when the turn ends, then everyone may try to throw a match.",
-        "7 or 8: peek at one of your own cards.",
+        "Power is optional after a deck draw. The drawn card is discarded at end of turn.",
+        "7 or 8: peek at one of your cards.",
         "9 or 10: peek at one opponent card.",
-        "Jack or Queen: blindly swap one of your cards with one opponent card.",
-        "Black King (♠ ♣): look at one opponent card, then optionally swap any two cards.",
-        "Red Kings have no power."
+        "Jack or Queen: swap one of your cards with one opponent card.",
+        "Black King: look at one opponent card, then may swap any two cards.",
+        "Red King: no power."
       ],
       rulesScore: [
-        "Ace = 1, 2–10 = face value, Jack/Queen = 10, black King = 15, red King = 0.",
-        "After Tamul, every other player gets one final turn.",
-        "The caller scores 0 if their total is ≤ 5 and strictly lowest; otherwise their total + 10.",
-        "Everyone else scores their card total. Scores add up across rounds.",
-        "When any player reaches 100, the game ends. Lowest total wins.",
-        "These point rules apply when Mariel's Rules are off. With Mariel's Rules on, the score is rounds won instead."
+        "Ace 1, 2–10 face value, J/Q 10, black K 15, red K 0.",
+        "After Tamul, each other player gets one last turn.",
+        "Caller scores 0 if total is 5 or less and strictly lowest. Otherwise total + 10.",
+        "Others score their card total. Scores add across rounds.",
+        "Game ends at 100. Lowest total wins."
       ],
       rulesMariel: [
-        "When a turn ends with a face-up discard, each player may throw one card they believe has the same value.",
-        "A match is complete only when that card is on the discard. A miss stays in hand and that player draws a face-down penalty card.",
-        "Only the first successful throw counts. After that card reaches the discard, nobody else can throw until the next end-of-turn discard.",
-        "There are no points. The score is how many rounds a player has won.",
-        "If a player wins the round, their score goes up by 1.",
-        "The caller wins the round when their total is 5 or less and strictly lowest.",
-        "If someone calls Tamul and loses, the player or players with the lowest total win instead."
+        "After a turn ends on a face-up discard, each player may throw one matching card.",
+        { text: "Match counts only when the card is on the discard.", sub: true },
+        { text: "Miss: card stays, draw a face-down penalty.", sub: true },
+        { text: "First successful throw ends the window.", sub: true },
+        "No points. Score is rounds won.",
+        { text: "Round win: +1.", sub: true },
+        { text: "Lowest total wins. Ties share the win.", sub: true }
       ]
     },
     es: {
@@ -1102,20 +1103,20 @@
       thinking: "Pensando…",
       settings: "Ajustes",
       language: "Idioma",
-      thinkTime: "Tiempo de la IA",
-      moveTime: "Velocidad de las cartas",
-      strategy: "Estrategia de la IA",
-      aggressive: "Agresiva",
-      friendly: "Amistosa",
+      thinkTime: "Tiempo de espera entre turnos",
+      moveTime: "Velocidad de animación de las cartas",
+      strategy: "Dificultad",
+      aggressive: "Difícil",
+      friendly: "Fácil",
       mariel: "Reglas de Mariel",
       players: "Jugadores",
       darkMode: "Modo oscuro / claro",
       close: "Cerrar",
-      thinkHelp: "Con las Reglas de Mariel, la IA espera este tiempo antes de lanzar una carta igual. Esa pausa te deja lanzar primero si tienes el mismo valor.",
       moveHelp: "Cuánto tarda una carta en moverse, incluidos los cambios. No se acepta otra acción mientras ese movimiento se reproduce.",
-      strategyHelp: "Amistosa juega más seguro: menos miradas y cambios arriesgados, y menos probable que cante Tamul o arriesgue un igual. Agresiva busca cartas bajas, mira y cambia más, canta Tamul antes e intenta más los descartes iguales.",
+      strategyHelp: "Fácil juega más seguro: menos miradas y cambios arriesgados, y menos probable que cante Tamul o arriesgue un igual. Difícil busca cartas bajas, mira y cambia más, canta Tamul antes e intenta más los descartes iguales.",
       howTo: "Cómo jugar",
       about: "Tamul es una versión casera del juego de cartas Tamalou.",
+      aboutMore: "Cada jugador intenta terminar la ronda con el total más bajo.",
       turnOptions: "Opciones de turno",
       cardPowers: "Poderes de las cartas",
       scoring: "Puntuación",
@@ -1169,34 +1170,34 @@
       emptyPile: "Se barajó el descarte.",
       cannotTamul: "Tamul solo se puede cantar en tu turno, antes de actuar.",
       rulesTurns: [
-        "Roba del mazo, mira la carta y cámbiala por una tuya, descártala o usa su poder. Usar un poder no descarta la carta. Aún puedes cambiar o descartar antes de terminar el turno.",
-        "Toma el descarte de arriba. Debes cambiar una de tus cartas por esa.",
-        "Canta Tamul en lugar de actuar si crees que tu total es 5 o menos."
+        "Roba, mira, luego cambia, descarta o usa el poder.",
+        "Toma el descarte y cambia una de tus cartas.",
+        "Canta Tamul en lugar de actuar.",
+        "Empiezas la ronda 1. Después, empieza quien ganó la anterior."
       ],
       rulesPowers: [
-        "Tras robar del mazo, puedes usar el poder de esa carta sin descartarla. Usarlo es opcional. Después aún puedes cambiar o descartar. La carta robada se descarta al terminar el turno, y entonces todos pueden intentar lanzar una igual.",
-        "7 u 8: mira una de tus cartas.",
-        "9 o 10: mira una carta de un rival.",
-        "J o Q: cambia a ciegas una carta tuya por una de un rival.",
-        "Rey negro (♠ ♣): mira una carta rival y luego puedes cambiar dos cartas cualesquiera.",
-        "Los reyes rojos no tienen poder."
+        "El poder es opcional tras robar del mazo. La carta robada se descarta al terminar el turno.",
+        "7 u 8: mira una carta tuya.",
+        "9 o 10: mira una carta rival.",
+        "J o Q: cambia una carta tuya por una rival.",
+        "Rey negro: mira una carta rival; luego puedes cambiar dos cartas cualesquiera.",
+        "Rey rojo: sin poder."
       ],
       rulesScore: [
-        "As = 1, 2–10 = su valor, J/Q = 10, rey negro = 15, rey rojo = 0.",
+        "As 1, 2–10 su valor, J/Q 10, rey negro 15, rey rojo 0.",
         "Tras Tamul, cada rival tiene un último turno.",
-        "Quien canta suma 0 si tiene ≤ 5 y es el más bajo en solitario; si no, su total + 10.",
-        "Los demás suman sus cartas. Los puntos se acumulan entre rondas.",
-        "Al llegar alguien a 100, termina la partida. Gana el total más bajo.",
-        "Estas reglas de puntos valen cuando las Reglas de Mariel están apagadas. Con las Reglas de Mariel, la puntuación son las rondas ganadas."
+        "Quien canta suma 0 si tiene 5 o menos y el total más bajo. Si no, su total + 10.",
+        "Los demás suman sus cartas. Los puntos se acumulan.",
+        "La partida termina a 100. Gana el total más bajo."
       ],
       rulesMariel: [
-        "Cuando un turno termina con un descarte boca arriba, cada jugador puede lanzar una carta que crea del mismo valor.",
-        "El acierto solo cuenta cuando esa carta ya está en el descarte. Si falla, se queda la carta y roba un castigo boca abajo.",
-        "Solo cuenta el primer acierto. Cuando esa carta llega al descarte, nadie más puede lanzar hasta el siguiente descarte de fin de turno.",
-        "No hay puntos. La puntuación es cuántas rondas ha ganado cada jugador.",
-        "Si un jugador gana la ronda, su puntuación sube 1.",
-        "Quien canta gana la ronda si tiene 5 o menos y es el más bajo en solitario.",
-        "Si alguien canta Tamul y pierde, ganan la ronda el jugador o los jugadores con el total más bajo."
+        "Al terminar el turno con un descarte boca arriba, cada uno puede lanzar una carta igual.",
+        { text: "El acierto cuenta solo cuando la carta está en el descarte.", sub: true },
+        { text: "Fallo: la carta se queda y robas un castigo boca abajo.", sub: true },
+        { text: "El primer acierto cierra la ventana.", sub: true },
+        "No hay puntos. La puntuación son las rondas ganadas.",
+        { text: "Ganar la ronda: +1.", sub: true },
+        { text: "Gana el total más bajo. Los empates comparten la victoria.", sub: true }
       ]
     },
     pt: {
@@ -1221,20 +1222,20 @@
       thinking: "Pensando…",
       settings: "Configurações",
       language: "Idioma",
-      thinkTime: "Tempo da IA",
-      moveTime: "Velocidade das cartas",
-      strategy: "Estratégia da IA",
-      aggressive: "Agressiva",
-      friendly: "Amigável",
+      thinkTime: "Tempo de espera entre turnos",
+      moveTime: "Velocidade da animação das cartas",
+      strategy: "Dificuldade",
+      aggressive: "Difícil",
+      friendly: "Fácil",
       mariel: "Regras da Mariel",
       players: "Jogadores",
       darkMode: "Modo escuro / claro",
       close: "Fechar",
-      thinkHelp: "Com as Regras da Mariel, a IA espera este tempo antes de jogar uma carta igual. Essa pausa deixa você jogar primeiro se tiver o mesmo valor.",
       moveHelp: "Quanto tempo uma carta leva para se mover, inclusive nas trocas. Nenhuma outra ação é aceita enquanto esse movimento acontece.",
-      strategyHelp: "Amigável joga com mais cuidado: menos espiadas e trocas arriscadas, e menos chance de chamar Tamul ou arriscar um igual. Agressiva busca cartas baixas, espia e troca mais, chama Tamul mais cedo e tenta mais os descartes iguais.",
+      strategyHelp: "Fácil joga com mais cuidado: menos espiadas e trocas arriscadas, e menos chance de chamar Tamul ou arriscar um igual. Difícil busca cartas baixas, espia e troca mais, chama Tamul mais cedo e tenta mais os descartes iguais.",
       howTo: "Como jogar",
       about: "Tamul é uma versão caseira do jogo de cartas Tamalou.",
+      aboutMore: "Cada jogador tenta terminar a rodada com o menor total de cartas.",
       turnOptions: "Opções do turno",
       cardPowers: "Poderes das cartas",
       scoring: "Pontuação",
@@ -1288,34 +1289,34 @@
       emptyPile: "O descarte foi embaralhado.",
       cannotTamul: "Tamul só pode ser chamado na sua vez, antes de agir.",
       rulesTurns: [
-        "Compre do monte, olhe a carta e troque-a por uma das suas, descarte-a ou use o poder. Usar o poder não descarta a carta. Você ainda pode trocar ou descartar antes de encerrar a vez.",
-        "Pegue o descarte do topo. Você deve trocar uma das suas cartas por ela.",
-        "Chame Tamul em vez de agir se achar que seu total é 5 ou menos."
+        "Compre, olhe, depois troque, descarte ou use o poder.",
+        "Pegue o descarte e troque uma das suas cartas.",
+        "Chame Tamul em vez de agir.",
+        "Você começa a rodada 1. Depois, começa quem venceu a anterior."
       ],
       rulesPowers: [
-        "Depois de comprar do monte, você pode usar o poder dessa carta sem descartá-la. Usar o poder é opcional. Depois ainda pode trocar ou descartar. A carta comprada é descartada ao fim da vez, e então todos podem tentar jogar uma igual.",
-        "7 ou 8: olhe uma das suas cartas.",
+        "O poder é opcional depois de comprar do monte. A carta comprada é descartada no fim da vez.",
+        "7 ou 8: olhe uma carta sua.",
         "9 ou 10: olhe uma carta de um oponente.",
-        "Valete ou Dama: troque às cegas uma carta sua por uma de um oponente.",
-        "Rei preto (♠ ♣): olhe uma carta do oponente e depois pode trocar quaisquer duas cartas.",
-        "Reis vermelhos não têm poder."
+        "Valete ou Dama: troque uma carta sua por uma de um oponente.",
+        "Rei preto: olhe uma carta do oponente; depois pode trocar quaisquer duas cartas.",
+        "Rei vermelho: sem poder."
       ],
       rulesScore: [
-        "Ás = 1, 2–10 = valor da carta, Valete/Dama = 10, Rei preto = 15, Rei vermelho = 0.",
+        "Ás 1, 2–10 valor da carta, Valete/Dama 10, Rei preto 15, Rei vermelho 0.",
         "Depois de Tamul, cada outro jogador tem um último turno.",
-        "Quem chamou marca 0 se tiver ≤ 5 e for o menor sozinho; senão, o total + 10.",
-        "Os outros marcam a soma das cartas. Os pontos acumulam entre rodadas.",
-        "Quando alguém chega a 100, o jogo acaba. Vence o menor total.",
-        "Estas regras de pontos valem quando as Regras da Mariel estão desligadas. Com as Regras da Mariel, a pontuação são as rodadas vencidas."
+        "Quem chamou marca 0 se tiver 5 ou menos e o menor total. Senão, o total + 10.",
+        "Os outros marcam a soma das cartas. Os pontos acumulam.",
+        "O jogo acaba em 100. Vence o menor total."
       ],
       rulesMariel: [
-        "Quando um turno termina com um descarte para cima, cada jogador pode jogar uma carta que acredite ter o mesmo valor.",
-        "O acerto só vale quando essa carta já está no descarte. Se errar, a carta fica e o jogador compra uma penalidade virada para baixo.",
-        "Só vale o primeiro acerto. Quando essa carta chega ao descarte, ninguém mais pode jogar até o próximo descarte de fim de turno.",
-        "Não há pontos. A pontuação é quantas rodadas cada jogador venceu.",
-        "Se um jogador vence a rodada, a pontuação dele sobe 1.",
-        "Quem chamou vence a rodada se tiver 5 ou menos e for o menor sozinho.",
-        "Se alguém chama Tamul e perde, vencem a rodada o jogador ou os jogadores com o menor total."
+        "No fim da vez, com descarte para cima, cada jogador pode jogar uma carta igual.",
+        { text: "O acerto só vale quando a carta está no descarte.", sub: true },
+        { text: "Erro: a carta fica e o jogador compra uma penalidade virada para baixo.", sub: true },
+        { text: "O primeiro acerto encerra a janela.", sub: true },
+        "Não há pontos. A pontuação são as rodadas vencidas.",
+        { text: "Vencer a rodada: +1.", sub: true },
+        { text: "Vence o menor total. Empates dividem a vitória.", sub: true }
       ]
     }
   };
@@ -1349,7 +1350,7 @@
     moveMs: 400,
     strategy: "friendly",
     mariel: true,
-    dark: false,
+    dark: true,
     players: 2
   };
 
@@ -1361,10 +1362,10 @@
       return {
         lang: I18N[raw.lang] ? raw.lang : defaults.lang,
         thinkMs: clamp(Number(raw.thinkMs) || defaults.thinkMs, 500, 5000),
-        moveMs: clamp(Number(raw.moveMs) || defaults.moveMs, 200, 1000),
+        moveMs: clamp(Number.isFinite(Number(raw.moveMs)) ? Number(raw.moveMs) : defaults.moveMs, 0, 1000),
         strategy: raw.strategy === "aggressive" ? "aggressive" : "friendly",
         mariel: raw.mariel === undefined ? defaults.mariel : Boolean(raw.mariel),
-        dark: Boolean(raw.dark),
+        dark: raw.dark === undefined ? defaults.dark : Boolean(raw.dark),
         players: [2, 3, 4].includes(Number(raw.players)) ? Number(raw.players) : defaults.players
       };
     } catch {
@@ -1495,7 +1496,7 @@
   }
 
   function moveMs() {
-    return settings.moveMs || 400;
+    return Number.isFinite(settings.moveMs) ? settings.moveMs : defaults.moveMs;
   }
 
   function newGame() {
@@ -1521,6 +1522,7 @@
       deck: [],
       discard: [],
       current: 0,
+      starter: 0,
       phase: "idle",
       round: 1,
       drawn: null,
@@ -2042,7 +2044,7 @@
 
   async function afterInitialPeek() {
     game.peeking = {};
-    game.current = 0;
+    game.current = game.starter || 0;
     game.phase = "turn";
     game.msg = null;
     render();
@@ -2164,6 +2166,23 @@
     await advanceTurn();
   }
 
+  function nextStarter(totals, caller, callerWins) {
+    let winners;
+    if (callerWins) {
+      winners = [caller];
+    } else {
+      const lowest = Math.min(...totals);
+      winners = totals.map((total, i) => total === lowest ? i : -1).filter((i) => i >= 0);
+    }
+    if (winners.length === 1) return winners[0];
+    const from = game.starter || 0;
+    for (let step = 0; step < game.players.length; step++) {
+      const id = (from + step) % game.players.length;
+      if (winners.includes(id)) return id;
+    }
+    return winners[0];
+  }
+
   async function finishRound() {
     busy = true;
     game.phase = "roundEnd";
@@ -2177,8 +2196,9 @@
     const roundScores = totals.slice();
     let note = "";
     const caller = game.tamulBy;
-    const callerWins = caller !== null && totals[caller] <= 5 &&
+    const callerLowest = caller !== null &&
       totals.every((v, i) => i === caller || totals[caller] < v);
+    const callerWins = callerLowest && (settings.mariel || totals[caller] <= 5);
     if (settings.mariel) {
       roundScores.fill(0);
       if (callerWins) {
@@ -2199,6 +2219,7 @@
       }
     }
     game.players.forEach((p, i) => { p.score += roundScores[i]; });
+    game.starter = nextStarter(totals, caller, callerWins);
     game.lastTotals = totals;
     game.lastRoundScores = roundScores;
     game.msg = {
@@ -2280,6 +2301,7 @@
     const valid = (moves || []).filter((m) => m && m.from && m.to && m.card);
     if (!valid.length) return;
     const ms = moveMs();
+    if (ms <= 0) return;
     const fly = $("fly");
     const table = $("table");
     animating = true;
@@ -3097,6 +3119,8 @@
       dragState = {
         kind,
         el,
+        pid: el.dataset.pid !== undefined ? Number(el.dataset.pid) : null,
+        idx: el.dataset.idx !== undefined ? Number(el.dataset.idx) : null,
         startX: e.clientX,
         startY: e.clientY,
         moved: false,
@@ -3123,7 +3147,7 @@
       }
       dragState.ghost.style.left = e.clientX + "px";
       dragState.ghost.style.top = e.clientY + "px";
-      highlightDrop(e.clientX, e.clientY, kind);
+      highlightDrop(e.clientX, e.clientY, kind, dragState);
       e.preventDefault();
     });
     el.addEventListener("pointerup", (e) => {
@@ -3135,8 +3159,8 @@
       if (ghost) ghost.remove();
       clearDropHover();
       if (!moved) return;
-      const target = dropTargetAt(e.clientX, e.clientY, kind);
-      if (target) run(() => onDropCard(kind, target));
+      const target = dropTargetAt(e.clientX, e.clientY, kind, { pid: el.dataset.pid !== undefined ? Number(el.dataset.pid) : null, idx: el.dataset.idx !== undefined ? Number(el.dataset.idx) : null });
+      if (target) run(() => onDropCard(kind, target, { pid: Number(el.dataset.pid), idx: Number(el.dataset.idx) }));
     });
     el.addEventListener("pointercancel", () => {
       if (!dragState || dragState.el !== el) return;
@@ -3147,8 +3171,17 @@
     });
   }
 
-  function dropTargetAt(x, y, kind) {
-    const node = document.elementFromPoint(x, y);
+  function dropNodeAt(x, y) {
+    const stack = document.elementsFromPoint(x, y);
+    for (const node of stack) {
+      if (!node || !node.closest) continue;
+      if (node.closest(".card, #discard-pile, [data-drop]")) return node;
+    }
+    return stack[0] || null;
+  }
+
+  function dropTargetAt(x, y, kind, source) {
+    const node = dropNodeAt(x, y);
     if (!node) return null;
     if (kind === "drawn" || kind === "discard") {
       const card = node.closest("[data-drop='own']");
@@ -3158,12 +3191,28 @@
       const pile = node.closest("#discard-pile");
       if (pile) return { type: "discard" };
     }
+    if (kind === "hand" && source && source.pid !== null && source.idx !== null) {
+      const card = node.closest(".card[data-pid][data-idx]");
+      if (!card) return null;
+      const pid = Number(card.dataset.pid);
+      const idx = Number(card.dataset.idx);
+      if (pid === source.pid && idx === source.idx) return null;
+      if (!game.players[pid] || !game.players[pid].hand[idx]) return null;
+      if (game.phase === "swap") {
+        const sourceHuman = game.players[source.pid].human;
+        const targetHuman = game.players[pid].human;
+        if (sourceHuman === targetHuman) return null;
+      } else if (game.phase !== "kingSwap") {
+        return null;
+      }
+      return { type: "swap", pid, idx };
+    }
     return null;
   }
 
-  function highlightDrop(x, y, kind) {
+  function highlightDrop(x, y, kind, source) {
     clearDropHover();
-    const target = dropTargetAt(x, y, kind);
+    const target = dropTargetAt(x, y, kind, source);
     if (!target) return;
     if (target.type === "own") {
       const card = document.querySelector("[data-drop='own'][data-idx='" + target.idx + "']");
@@ -3171,6 +3220,9 @@
     } else if (target.type === "discard") {
       const pile = document.getElementById("discard-pile");
       if (pile) pile.classList.add("drop-hover");
+    } else if (target.type === "swap") {
+      const card = document.querySelector('.card[data-pid="' + target.pid + '"][data-idx="' + target.idx + '"]');
+      if (card) card.classList.add("drop-hover");
     }
   }
 
@@ -3178,7 +3230,7 @@
     document.querySelectorAll(".drop-hover").forEach((n) => n.classList.remove("drop-hover"));
   }
 
-  async function onDropCard(kind, target) {
+  async function onDropCard(kind, target, source) {
     if (inputLocked()) return;
     if (kind === "drawn" && target.type === "own" && game.phase === "drawn") {
       await onOwnCard(target.idx);
@@ -3191,6 +3243,16 @@
     if (kind === "discard" && target.type === "own" && game.phase === "turn") {
       await onTakeDiscard();
       if (game.phase === "takeDiscard") await onOwnCard(target.idx);
+      return;
+    }
+    if (kind === "hand" && target.type === "swap" && source && (game.phase === "swap" || game.phase === "kingSwap")) {
+      busy = true;
+      pushUndo();
+      game.selected = null;
+      game.kingFirst = null;
+      await swapCards(source.pid, source.idx, target.pid, target.idx);
+      resumeTurnActions();
+      busy = false;
     }
   }
 
@@ -3436,6 +3498,7 @@
         peek: Boolean(game.peeking[slotKey(player.id, idx)]) && game.phase !== "roundEnd" && game.phase !== "gameEnd",
         flipping: game.phase === "roundEnd" || game.phase === "gameEnd",
         dealing: extra && extra.dealing === slotKey(player.id, idx),
+        draggable: canDragHand(player, idx) ? "hand" : null,
         onClick: clickable
           ? () => (player.human ? onOwnCard(idx) : onOppCard(player.id, idx))
           : (game.phase === "mariel" && player.human && card
@@ -3465,6 +3528,13 @@
     return false;
   }
 
+  function canDragHand(player, idx) {
+    if (!game || animating || !player.hand[idx]) return false;
+    const current = game.players[game.current];
+    if (!current || !current.human) return false;
+    return game.phase === "swap" || game.phase === "kingSwap";
+  }
+
   function canClickDraw() {
     return game && !animating && game.phase === "turn" && game.players[game.current].human;
   }
@@ -3490,7 +3560,11 @@
     return HOUSE_RULES.map((rule) => {
       const items = L[rule.itemsKey] || [];
       return '<div id="info-' + rule.id + '"><h3>' + t(rule.titleKey) + "</h3><ul>" +
-        items.map((item, i) => "<li" + (i > 0 ? ' class="sub"' : "") + ">" + item + "</li>").join("") +
+        items.map((item) => {
+          const text = typeof item === "string" ? item : item.text;
+          const sub = typeof item === "object" && item.sub;
+          return "<li" + (sub ? ' class="sub"' : "") + ">" + text + "</li>";
+        }).join("") +
         "</ul></div>";
     }).join("");
   }
@@ -3504,7 +3578,7 @@
       '<button class="modal-x" type="button" id="info-close" aria-label="' + t("close") + '">×</button>' +
       '<div class="modal-scroll" id="info-scroll">' +
       "<h2>" + t("howTo") + "</h2>" +
-      "<p class=\"info-lead\">" + t("about") + "</p>" +
+      "<p class=\"info-lead\">" + t("about") + " " + t("aboutMore") + "</p>" +
       block(t("turnOptions"), L.rulesTurns) +
       block(t("cardPowers"), L.rulesPowers) +
       block(t("scoring"), L.rulesScore) +
@@ -3541,17 +3615,16 @@
       '<div class="field"><label>' + t("players") + '</label><div class="seg" id="player-row"></div></div>' +
       '<div class="field"><label>' + t("moveTime") + " (" + moveSec + t("seconds") + ")" +
       '<button class="info-bubble-btn" id="move-info-btn" type="button" aria-label="' + t("moveTime") + '">i</button></label>' +
-      '<input id="move-range" type="range" min="0.2" max="1" step="0.1" value="' + moveVal + '">' +
+      '<input id="move-range" type="range" min="0" max="1" step="0.1" value="' + moveVal + '">' +
       '<div class="info-box" id="move-info" hidden>' + t("moveHelp") + "</div></div>" +
       '<div class="field"><div class="row"><label>' + t("mariel") +
       '<button class="info-bubble-btn" id="mariel-info" type="button" aria-label="' + t("mariel") + '">i</button></label>' +
       '<button class="toggle' + (settings.mariel ? " on" : "") + '" id="mariel-toggle" type="button"></button></div>' +
       '<div class="think-block' + (settings.mariel ? "" : " off") + '">' +
-      '<label>' + t("thinkTime") + " (" + thinkSec + t("seconds") + ")" +
-      '<button class="info-bubble-btn" id="think-info-btn" type="button" aria-label="' + t("thinkTime") + '">i</button></label>' +
+      '<label>' + t("thinkTime") + " (" + thinkSec + t("seconds") + ")</label>" +
       '<input id="think-range" type="range" min="0.5" max="5" step="0.5" value="' + thinkVal + '"' + (settings.mariel ? "" : " disabled") + ">" +
       '<div class="slider-dots" id="think-dots">' + dots.join("") + "</div>" +
-      '<div class="info-box" id="think-info" hidden>' + t("thinkHelp") + "</div></div></div>" +
+      "</div></div>" +
       "</div>";
 
     $("think-range").oninput = (e) => {
@@ -3600,10 +3673,6 @@
       saveSettings();
       openSettings();
       newGame();
-    };
-    $("think-info-btn").onclick = (e) => {
-      e.preventDefault();
-      $("think-info").hidden = !$("think-info").hidden;
     };
     $("strat-info-btn").onclick = (e) => {
       e.preventDefault();
