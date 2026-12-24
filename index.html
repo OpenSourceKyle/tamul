@@ -428,11 +428,33 @@
     .card.peek {
       box-shadow: 0 0 0 2px var(--ok);
     }
-    .card.dealing {
-      animation: deal-in 320ms ease both;
-    }
     .card.flipping {
       animation: flip 360ms ease;
+    }
+    #tamul-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      background: rgba(0, 0, 0, 0.28);
+    }
+    #tamul-flash[hidden] { display: none; }
+    #tamul-flash span {
+      color: #e23b2f;
+      font-size: clamp(64px, 18vw, 140px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+      animation: tamul-flash 1s ease both;
+    }
+    @keyframes tamul-flash {
+      0% { opacity: 0; transform: scale(0.86); }
+      14% { opacity: 1; transform: scale(1); }
+      78% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.04); }
     }
     .card.discarding {
       animation: to-discard 320ms ease;
@@ -958,6 +980,7 @@
     <div class="modal" id="settings-modal"></div>
   </div>
   <div id="fly" hidden></div>
+  <div id="tamul-flash" hidden aria-live="assertive"><span>Tamul</span></div>
 
   <script>
   /* ======================================================================
@@ -1052,6 +1075,7 @@
       marielHint: "Same value? Tap one of your cards to throw it.",
       aiTurn: "{name} is playing…",
       calledTamul: "{name} called Tamul!",
+      emptyWin: "{name} has no cards left and wins the round",
       finalTurn: "Final turn — {name}",
       matchOk: "{name} matched and discarded.",
       matchFail: "{name} missed and drew a penalty card.",
@@ -1069,7 +1093,8 @@
         "Draw, look, then swap, discard, or use the power.",
         "Take the top discard and replace one of your cards.",
         "Call Tamul instead of acting.",
-        "You start round 1. Later, the previous winner starts."
+        "You start round 1. Later, the previous winner starts.",
+        "If a player gets rid of every card, that player wins the round."
       ],
       rulesPowers: [
         "Power is optional after a deck draw. The drawn card is discarded at end of turn.",
@@ -1173,6 +1198,7 @@
       marielHint: "¿Mismo valor? Toca una de tus cartas para lanzarla.",
       aiTurn: "{name} está jugando…",
       calledTamul: "¡{name} cantó Tamul!",
+      emptyWin: "{name} se quedó sin cartas y gana la ronda",
       finalTurn: "Turno final — {name}",
       matchOk: "{name} acertó y descartó.",
       matchFail: "{name} falló y robó una carta de castigo.",
@@ -1190,7 +1216,8 @@
         "Roba, mira, luego cambia, descarta o usa el poder.",
         "Toma el descarte y cambia una de tus cartas.",
         "Canta Tamul en lugar de actuar.",
-        "Empiezas la ronda 1. Después, empieza quien ganó la anterior."
+        "Empiezas la ronda 1. Después, empieza quien ganó la anterior.",
+        "Si un jugador se queda sin cartas, gana la ronda."
       ],
       rulesPowers: [
         "El poder es opcional tras robar del mazo. La carta robada se descarta al terminar el turno.",
@@ -1294,6 +1321,7 @@
       marielHint: "Mesmo valor? Toque uma das suas cartas para jogá-la.",
       aiTurn: "{name} está jogando…",
       calledTamul: "{name} chamou Tamul!",
+      emptyWin: "{name} ficou sem cartas e vence a rodada",
       finalTurn: "Turno final — {name}",
       matchOk: "{name} acertou e descartou.",
       matchFail: "{name} errou e comprou uma carta de penalidade.",
@@ -1311,7 +1339,8 @@
         "Compre, olhe, depois troque, descarte ou use o poder.",
         "Pegue o descarte e troque uma das suas cartas.",
         "Chame Tamul em vez de agir.",
-        "Você começa a rodada 1. Depois, começa quem venceu a anterior."
+        "Você começa a rodada 1. Depois, começa quem venceu a anterior.",
+        "Se um jogador ficar sem cartas, vence a rodada."
       ],
       rulesPowers: [
         "O poder é opcional depois de comprar do monte. A carta comprada é descartada no fim da vez.",
@@ -1366,9 +1395,9 @@
   /* ---------- settings ------------------------------------------------- */
   const defaults = {
     lang: "es",
-    thinkMs: 3000,
-    moveMs: 400,
-    strategy: "friendly",
+    thinkMs: 2000,
+    moveMs: 300,
+    strategy: "aggressive",
     mariel: true,
     dark: true,
     players: 2
@@ -1383,7 +1412,7 @@
         lang: I18N[raw.lang] ? raw.lang : defaults.lang,
         thinkMs: clamp(Number(raw.thinkMs) || defaults.thinkMs, 500, 5000),
         moveMs: clamp(Number.isFinite(Number(raw.moveMs)) ? Number(raw.moveMs) : defaults.moveMs, 0, 1000),
-        strategy: raw.strategy === "aggressive" ? "aggressive" : "friendly",
+        strategy: raw.strategy === "aggressive" || raw.strategy === "friendly" ? raw.strategy : defaults.strategy,
         mariel: raw.mariel === undefined ? defaults.mariel : Boolean(raw.mariel),
         dark: raw.dark === undefined ? defaults.dark : Boolean(raw.dark),
         players: [2, 3, 4].includes(Number(raw.players)) ? Number(raw.players) : defaults.players
@@ -2035,6 +2064,7 @@
     game.pendingMariel = null;
     game.marielDone = false;
     game.marielThrown = {};
+    game.phase = "dealing";
     game.players.forEach((p) => {
       p.hand = [];
       p.memory = {};
@@ -2042,12 +2072,18 @@
     });
 
     render();
-    // Deal four face-down cards each, with a short stagger.
+    // Deal four face-down cards each with the normal sweep from the deck.
     for (let slot = 0; slot < 4; slot++) {
       for (const p of game.players) {
-        p.hand.push(drawFromDeck());
-        render({ dealing: slotKey(p.id, slot) });
-        await wait(90);
+        const card = drawFromDeck();
+        p.hand.push(card);
+        render();
+        const from = pileRect(".draw-pile .card") || pileRect(".draw-pile .slot") || pileRect(".draw-pile");
+        const to = cardRect(p.id, slot);
+        const slotEl = document.querySelector('.card[data-pid="' + p.id + '"][data-idx="' + slot + '"]');
+        hideCard(slotEl);
+        await flyMoves([{ from, to, card, faceUp: false }]);
+        render();
       }
     }
     game.discard.push(drawFromDeck());
@@ -2162,6 +2198,10 @@
       game.pendingThrow = null;
       await marielWindow(thrown);
     }
+    if (roundEnded()) {
+      busy = false;
+      return;
+    }
     await endTurn();
     busy = false;
   }
@@ -2178,15 +2218,38 @@
     await advanceTurn();
   }
 
+  async function flashTamul() {
+    const flash = $("tamul-flash");
+    if (!flash) return;
+    flash.hidden = false;
+    flash.style.animation = "none";
+    const label = flash.querySelector("span");
+    if (label) {
+      label.style.animation = "none";
+      label.getBoundingClientRect();
+      label.style.animation = "";
+    }
+    await wait(1000);
+    flash.hidden = true;
+  }
+
   async function callTamul(player) {
     game.tamulBy = player.id;
     noteMove("logTamul", { pid: player.id });
     say("calledTamul", { pid: player.id });
     game.turnsLeft = game.players.length - 1;
     render();
-    await wait(700);
+    await flashTamul();
     // Other players still get one final turn each; do not consume a turn yet.
     await advanceTurn();
+  }
+
+  function cardsLeft(player) {
+    return Boolean(player && player.hand.some(Boolean));
+  }
+
+  function roundEnded() {
+    return Boolean(game && (game.phase === "roundEnd" || game.phase === "gameEnd"));
   }
 
   function nextStarter(totals, caller, callerWins) {
@@ -2206,12 +2269,15 @@
     return winners[0];
   }
 
-  async function finishRound() {
+  async function finishRound(emptyWinner) {
     busy = true;
     game.phase = "roundEnd";
+    game.marielActive = false;
     game.peeking = {};
     // Reveal every card.
-    game.players.forEach((p) => p.hand.forEach((_, i) => { game.peeking[slotKey(p.id, i)] = true; }));
+    game.players.forEach((p) => p.hand.forEach((card, i) => {
+      if (card) game.peeking[slotKey(p.id, i)] = true;
+    }));
     render();
     await wait(500);
 
@@ -2219,10 +2285,19 @@
     const roundScores = totals.slice();
     let note = "";
     const caller = game.tamulBy;
+    const emptied = Number.isInteger(emptyWinner);
     const callerLowest = caller !== null &&
       totals.every((v, i) => i === caller || totals[caller] < v);
     const callerWins = callerLowest && (settings.mariel || totals[caller] <= 5);
-    if (settings.mariel) {
+    if (emptied) {
+      if (settings.mariel) {
+        roundScores.fill(0);
+        roundScores[emptyWinner] = 1;
+      } else {
+        roundScores.forEach((_, i) => { roundScores[i] = i === emptyWinner ? 0 : totals[i]; });
+      }
+      note = "emptyWin";
+    } else if (settings.mariel) {
       roundScores.fill(0);
       if (callerWins) {
         roundScores[caller] = 1;
@@ -2242,12 +2317,13 @@
       }
     }
     game.players.forEach((p, i) => { p.score += roundScores[i]; });
-    game.starter = nextStarter(totals, caller, callerWins);
+    game.starter = emptied ? emptyWinner : nextStarter(totals, caller, callerWins);
     game.lastTotals = totals;
     game.lastRoundScores = roundScores;
     game.msg = {
       key: "roundOver",
-      extraKey: note || null
+      extraKey: note || null,
+      extraVars: emptied ? { pid: emptyWinner } : null
     };
 
     const reached = !settings.mariel && game.players.some((p) => p.score >= 100);
@@ -2849,16 +2925,16 @@
     // after the discard before trying a known matching card.
     // Pass skips the rest of that wait.
     const started = Date.now();
-    while (!game.marielDone && !game.marielPass && Date.now() - started < settings.thinkMs) {
+    while (!game.marielDone && !game.marielPass && !roundEnded() && Date.now() - started < settings.thinkMs) {
       await wait(50);
     }
     while (marielLock) await wait(40);
 
-    if (!game.marielDone) {
+    if (!game.marielDone && !roundEnded()) {
       for (const p of game.players) {
-        if (p.human || game.marielDone || !marielCanThrow(p)) continue;
+        if (p.human || game.marielDone || roundEnded() || !marielCanThrow(p)) continue;
         while (marielLock) await wait(40);
-        if (game.marielDone) break;
+        if (game.marielDone || roundEnded()) break;
         const idx = aiChooseMatch(p, card.rank);
         if (idx !== null && !game.marielDone && !animating) {
           marielLock = true;
@@ -2866,9 +2942,11 @@
           marielLock = false;
         }
         while (marielLock) await wait(40);
-        if (game.marielDone) break;
+        if (game.marielDone || roundEnded()) break;
       }
     }
+
+    if (roundEnded()) return;
 
     game.marielActive = false;
     game.marielPass = false;
@@ -2914,6 +2992,10 @@
       // The throw counts only after the card is on the discard.
       // A match closes this window until the next end-of-turn discard.
       game.marielDone = true;
+      if (!cardsLeft(player)) {
+        await finishRound(player.id);
+        return;
+      }
     } else {
       delete game.peeking[slotKey(player.id, idx)];
       const penalty = drawFromDeck();
@@ -2926,31 +3008,67 @@
   }
 
   /* ---------- AI ------------------------------------------------------- */
-  function estimateTotal(player) {
-    let sum = 0;
-    player.hand.forEach((card, i) => {
-      if (!card) return;
-      const known = knownCard(player, player.id, i);
-      sum += known ? cardValue(known) : 6.5;
-    });
-    return sum;
-  }
-
   function knownSlots(player) {
     return player.hand
       .map((card, i) => ({ i, card, known: knownCard(player, player.id, i) }))
       .filter((s) => s.card);
   }
 
+  function isRedKing(card) {
+    return Boolean(card && card.rank === "K" && card.red);
+  }
+
+  function isLowCard(card) {
+    return Boolean(card && (isRedKing(card) || card.rank === "A" || card.rank === "2"));
+  }
+
+  function unknownIndex(player) {
+    const unknown = knownSlots(player).find((s) => !s.known);
+    return unknown ? unknown.i : null;
+  }
+
   function worstKnownIndex(player) {
     let best = null;
     knownSlots(player).forEach((s) => {
-      if (!s.known) return;
+      if (!s.known || isLowCard(s.known)) return;
       if (!best || cardValue(s.known) > cardValue(best.known)) best = s;
     });
     if (best) return best.i;
-    const unknown = knownSlots(player).find((s) => !s.known);
-    return unknown ? unknown.i : 0;
+    return unknownIndex(player);
+  }
+
+  function handFullyKnown(player) {
+    return unknownIndex(player) === null;
+  }
+
+  function replaceIndexFor(player, incoming) {
+    // Low cards go onto an unknown slot first, and never replace a known low card.
+    if (isLowCard(incoming)) {
+      const unknown = unknownIndex(player);
+      if (unknown !== null) return unknown;
+      let best = null;
+      knownSlots(player).forEach((s) => {
+        if (!s.known || isLowCard(s.known)) return;
+        if (cardValue(s.known) <= cardValue(incoming)) return;
+        if (!best || cardValue(s.known) > cardValue(best.known)) best = s;
+      });
+      return best ? best.i : null;
+    }
+
+    const aggressive = settings.strategy === "aggressive";
+    let worst = null;
+    knownSlots(player).forEach((s) => {
+      if (!s.known || isLowCard(s.known)) return;
+      if (!worst || cardValue(s.known) > cardValue(worst.known)) worst = s;
+    });
+    // Replace a known card only when the incoming card is better.
+    if (worst && cardValue(incoming) < cardValue(worst.known)) return worst.i;
+
+    // Hard clears an unknown when the incoming card beats the unknown estimate.
+    // Easy still falls back to an unknown only after every known card is already safe.
+    const unknown = unknownIndex(player);
+    if (unknown !== null && cardValue(incoming) < 7 && (aggressive || !worst)) return unknown;
+    return null;
   }
 
   function aiChooseMatch(player, rank) {
@@ -2971,21 +3089,13 @@
     await aiThink(player);
 
     const aggressive = settings.strategy === "aggressive";
-    const est = estimateTotal(player);
-    const knownCount = knownSlots(player).filter((s) => s.known).length;
     const canCall = game.tamulBy === null;
 
-    // A hand under 5 always calls Tamul, even when some cards are still unknown.
-    if (canCall && handTotal(player) < 5) {
-      await callTamul(player);
-      busy = false;
-      return;
-    }
-
-    const callThreshold = aggressive ? 6 : 4;
-    const needKnown = aggressive ? 2 : 3;
-    if (canCall && est <= callThreshold && knownCount >= needKnown && (est <= 5 || aggressive)) {
-      if (est <= 5 || (aggressive && est <= 6 && Math.random() < 0.45)) {
+    // Tamul only after every card is known. Unknown cards are never treated as a safe score.
+    if (canCall && handFullyKnown(player)) {
+      const total = handTotal(player);
+      const hardCall = total <= 5 || (total <= 6 && Math.random() < 0.45);
+      if ((aggressive && hardCall) || (!aggressive && total <= 4)) {
         await callTamul(player);
         busy = false;
         return;
@@ -2994,24 +3104,27 @@
 
     const discard = topDiscard();
     const discardVal = discard ? cardValue(discard) : 99;
-    const worstIdx = worstKnownIndex(player);
-    const worstVal = knownCard(player, player.id, worstIdx)
-      ? cardValue(knownCard(player, player.id, worstIdx))
-      : 7;
+    const takeIdx = discard ? replaceIndexFor(player, discard) : null;
+    const takeKnown = takeIdx === null ? null : knownCard(player, player.id, takeIdx);
+    const takeOutVal = takeKnown ? cardValue(takeKnown) : 7;
+    const takeUnknown = takeIdx !== null && !takeKnown;
 
     const takeCut = aggressive ? 5 : 3;
-    if (discard && discardVal <= takeCut && discardVal < worstVal) {
+    const takeOk = takeIdx !== null && discard && discardVal < takeOutVal && (
+      discardVal <= takeCut || (aggressive && takeUnknown && discardVal < 7)
+    );
+    if (takeOk) {
       const incomingFrom = pileRect("#discard-pile .card");
       const taken = game.discard.pop();
       taken.shown = true;
       noteMove("logSwappedFor", { pid: player.id, out: "?", in: "?" });
-      await replaceCard(player, worstIdx, taken, true, incomingFrom);
+      await replaceCard(player, takeIdx, taken, true, incomingFrom);
       if (game.pendingThrow) {
         const thrown = game.pendingThrow;
         game.pendingThrow = null;
         await marielWindow(thrown);
       }
-      await endTurn();
+      if (!roundEnded()) await endTurn();
       busy = false;
       return;
     }
@@ -3023,14 +3136,32 @@
     await wait(320);
 
     const drawnVal = cardValue(drawn);
-    const power = powerOf(drawn);
+    let power = powerOf(drawn);
+    // A 7 or 8 is always used to look at an unknown card before deciding the swap.
+    if (power === "peekOwn" && unknownIndex(player) !== null) {
+      noteMove("logPower", { pid: player.id });
+      await aiUsePower(player, power);
+      power = null;
+    } else if (power === "peekOwn") {
+      power = null;
+    }
+
+    const keepIdx = replaceIndexFor(player, drawn);
+    const keepKnown = keepIdx === null ? null : knownCard(player, player.id, keepIdx);
+    const keepOutVal = keepKnown ? cardValue(keepKnown) : 7;
+    const keepUnknown = keepIdx !== null && !keepKnown;
     const keepCut = aggressive ? 5 : 4;
-    const shouldKeep = drawnVal <= keepCut || drawnVal + 1 < worstVal;
+    const shouldKeep = keepIdx !== null && drawnVal < keepOutVal && (
+      isLowCard(drawn) ||
+      drawnVal <= keepCut ||
+      drawnVal + 1 < keepOutVal ||
+      (aggressive && keepUnknown && drawnVal < 7)
+    );
 
     if (shouldKeep) {
       const incomingFrom = pileRect(".draw-pile .card") || pileRect(".draw-pile .slot");
       noteMove("logSwappedFor", { pid: player.id, out: "?", in: "?" });
-      await replaceCard(player, worstIdx, drawn, true, incomingFrom);
+      await replaceCard(player, keepIdx, drawn, true, incomingFrom);
       if (power && (aggressive || Math.random() < 0.7)) {
         noteMove("logPower", { pid: player.id });
         await aiUsePower(player, power);
@@ -3040,7 +3171,7 @@
         game.pendingThrow = null;
         await marielWindow(thrown);
       }
-      await endTurn();
+      if (!roundEnded()) await endTurn();
       busy = false;
       return;
     }
@@ -3057,7 +3188,7 @@
     render();
     await sweepToDiscard(from, drawn, false);
     await marielWindow(drawn);
-    await endTurn();
+    if (!roundEnded()) await endTurn();
     busy = false;
   }
 
@@ -3069,9 +3200,8 @@
     }
 
     if (power === "peekOwn") {
-      const unknown = knownSlots(player).find((s) => !s.known);
-      const idx = unknown ? unknown.i : 0;
-      if (player.hand[idx]) {
+      const idx = unknownIndex(player);
+      if (idx !== null && player.hand[idx]) {
         await revealTemp(player.id, idx, 900, false);
         remember(player, player.id, idx, player.hand[idx]);
       }
@@ -3092,8 +3222,8 @@
 
     if (power === "swap") {
       const mine = worstKnownIndex(player);
-      // Swap a known high card, or any card if aggressive.
-      if (aggressive || (knownCard(player, player.id, mine) && cardValue(knownCard(player, player.id, mine)) >= 8)) {
+      // Swap a known high card, or any card if aggressive. Never give away a known low card.
+      if (mine !== null && (aggressive || (knownCard(player, player.id, mine) && cardValue(knownCard(player, player.id, mine)) >= 8))) {
         await swapCards(player.id, mine, opp.id, oi);
       }
       return;
@@ -3104,8 +3234,8 @@
       remember(player, opp.id, oi, opp.hand[oi]);
       const seen = opp.hand[oi];
       const mine = worstKnownIndex(player);
-      const myKnown = knownCard(player, player.id, mine);
-      if (seen && myKnown && cardValue(myKnown) > cardValue(seen) + (aggressive ? 0 : 2)) {
+      const myKnown = mine === null ? null : knownCard(player, player.id, mine);
+      if (mine !== null && seen && myKnown && cardValue(myKnown) > cardValue(seen) + (aggressive ? 0 : 2)) {
         await swapCards(player.id, mine, opp.id, oi);
       }
     }
@@ -3126,7 +3256,6 @@
     if (opts.clickable) el.classList.add("clickable");
     if (opts.selected) el.classList.add("selected");
     if (opts.peek) el.classList.add("peek", "flipping");
-    if (opts.dealing) el.classList.add("dealing");
     if (opts.flipping) el.classList.add("flipping");
     if (opts.pid !== undefined) el.dataset.pid = String(opts.pid);
     if (opts.idx !== undefined) el.dataset.idx = String(opts.idx);
@@ -3536,7 +3665,6 @@
         dropOwn: player.human && (game.phase === "drawn" || game.phase === "turn" || game.phase === "takeDiscard"),
         peek: Boolean(game.peeking[slotKey(player.id, idx)]) && game.phase !== "roundEnd" && game.phase !== "gameEnd",
         flipping: game.phase === "roundEnd" || game.phase === "gameEnd",
-        dealing: extra && extra.dealing === slotKey(player.id, idx),
         draggable: canDragHand(player, idx) ? "hand" : null,
         onClick: clickable
           ? () => (player.human ? onOwnCard(idx) : onOppCard(player.id, idx))
