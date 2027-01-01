@@ -406,8 +406,7 @@
       --click-ring: rgba(196, 132, 60, 0.9);
       --click-glow: rgba(196, 132, 60, 0.28);
     }
-    #table[data-stage="drawn"] .held .card.clickable,
-    #table[data-stage="afterSwapPower"] .zone-human .card.clickable {
+    #table[data-stage="drawn"] .held .card.clickable {
       --click-ring: rgba(107, 91, 149, 0.92);
       --click-glow: rgba(107, 91, 149, 0.28);
     }
@@ -886,8 +885,7 @@
     html.dark #table[data-stage="kingLook"] .zone-ai .card.clickable,
     html.dark #table[data-stage="swap"] .card.clickable,
     html.dark #table[data-stage="kingSwap"] .card.clickable,
-    html.dark #table[data-stage="drawn"] .held .card.clickable,
-    html.dark #table[data-stage="afterSwapPower"] .zone-human .card.clickable {
+    html.dark #table[data-stage="drawn"] .held .card.clickable {
       --click-ring: rgba(164, 146, 206, 0.95);
       --click-glow: rgba(164, 146, 206, 0.34);
     }
@@ -1053,7 +1051,7 @@
       round: "Round",
       peekBottom: "Memorize your two top cards, then tap Play.",
       yourTurn: "Your turn — draw, take the discard, or call Tamul.",
-      drawnHint: "Tap one of your cards to swap, or tap the drawn card to use its power.",
+      drawnHint: "Tap one of your cards to swap, or tap a power card to use it and discard it.",
       drawnAfterPower: "Tap one of your cards to swap, or end your turn.",
       swapHint: "Choose a card to replace with the drawn card.",
       afterSwapPower: "Tap this card to use its power, or end your turn.",
@@ -1097,14 +1095,14 @@
       emptyPile: "Deck reshuffled.",
       cannotTamul: "Tamul is only available on your turn, before acting.",
       rulesTurns: [
-        "Draw, look, then swap or use the power. End Turn discards a card you are still holding.",
+        "Draw, look, then either swap the card into your hand, or discard it. Discarding a power card lets you use its power.",
         "Take the top discard and replace one of your cards.",
         "Call Tamul instead of acting.",
         "You start round 1. Later, the previous winner starts.",
         "If a player gets rid of every card, that player wins the round."
       ],
       rulesPowers: [
-        "Power is optional after a deck draw. The drawn card is discarded at end of turn.",
+        "A power works only when you discard that card from a deck draw. Swapping it into your hand gives no power.",
         "7 or 8: peek at one of your cards.",
         "9 or 10: peek at one opponent card.",
         "Jack or Queen: swap one of your cards with one opponent card.",
@@ -1176,7 +1174,7 @@
       round: "Ronda",
       peekBottom: "Memoriza tus dos cartas de arriba y pulsa Jugar.",
       yourTurn: "Tu turno: roba, toma el descarte o canta Tamul.",
-      drawnHint: "Toca una de tus cartas para cambiar, o toca la carta robada para usar su poder.",
+      drawnHint: "Toca una de tus cartas para cambiar, o toca una carta con poder para usarlo y descartarla.",
       drawnAfterPower: "Toca una de tus cartas para cambiar, o termina el turno.",
       swapHint: "Elige una carta para cambiarla por la robada.",
       afterSwapPower: "Toca esta carta para usar su poder, o termina el turno.",
@@ -1220,14 +1218,14 @@
       emptyPile: "Se barajó el descarte.",
       cannotTamul: "Tamul solo se puede cantar en tu turno, antes de actuar.",
       rulesTurns: [
-        "Roba, mira, luego cambia o usa el poder. Fin del turno descarta la carta que aún tengas.",
+        "Roba, mira, luego cambia la carta a tu mano o descártala. Si descartas una carta con poder, puedes usarlo.",
         "Toma el descarte y cambia una de tus cartas.",
         "Canta Tamul en lugar de actuar.",
         "Empiezas la ronda 1. Después, empieza quien ganó la anterior.",
         "Si un jugador se queda sin cartas, gana la ronda."
       ],
       rulesPowers: [
-        "El poder es opcional tras robar del mazo. La carta robada se descarta al terminar el turno.",
+        "El poder solo funciona si descartas esa carta tras robarla del mazo. Si la cambias a tu mano, no hay poder.",
         "7 u 8: mira una carta tuya.",
         "9 o 10: mira una carta rival.",
         "J o Q: cambia una carta tuya por una rival.",
@@ -1299,7 +1297,7 @@
       round: "Rodada",
       peekBottom: "Memorize suas duas cartas de cima e toque em Jogar.",
       yourTurn: "Sua vez — compre, pegue o descarte ou chame Tamul.",
-      drawnHint: "Toque uma das suas cartas para trocar, ou toque a carta comprada para usar o poder.",
+      drawnHint: "Toque uma das suas cartas para trocar, ou toque uma carta com poder para usá-lo e descartá-la.",
       drawnAfterPower: "Toque uma das suas cartas para trocar, ou encerre o turno.",
       swapHint: "Escolha uma carta para trocar pela comprada.",
       afterSwapPower: "Toque esta carta para usar o poder, ou encerre o turno.",
@@ -1343,14 +1341,14 @@
       emptyPile: "O descarte foi embaralhado.",
       cannotTamul: "Tamul só pode ser chamado na sua vez, antes de agir.",
       rulesTurns: [
-        "Compre, olhe, depois troque ou use o poder. Fim do turno descarta a carta que você ainda estiver segurando.",
+        "Compre, olhe, depois troque a carta para a sua mão ou descarte-a. Se descartar uma carta com poder, pode usá-lo.",
         "Pegue o descarte e troque uma das suas cartas.",
         "Chame Tamul em vez de agir.",
         "Você começa a rodada 1. Depois, começa quem venceu a anterior.",
         "Se um jogador ficar sem cartas, vence a rodada."
       ],
       rulesPowers: [
-        "O poder é opcional depois de comprar do monte. A carta comprada é descartada no fim da vez.",
+        "O poder só vale se você descartar essa carta depois de comprá-la do monte. Trocá-la para a mão não dá poder.",
         "7 ou 8: olhe uma carta sua.",
         "9 ou 10: olhe uma carta de um oponente.",
         "Valete ou Dama: troque uma carta sua por uma de um oponente.",
@@ -1515,7 +1513,7 @@
   }
 
   function powerOf(card) {
-    if (!card) return null;
+    if (!card || (card.rank === "K" && card.red)) return null;
     if (card.rank === "7" || card.rank === "8") return "peekOwn";
     if (card.rank === "9" || card.rank === "10") return "peekOpp";
     if (card.rank === "J" || card.rank === "Q") return "swap";
@@ -2201,7 +2199,7 @@
 
   async function onEndTurn() {
     if (inputLocked() || !game.players[game.current].human) return;
-    if (game.phase !== "awaitEnd" && game.phase !== "afterSwapPower" && game.phase !== "drawn") return;
+    if (game.phase !== "awaitEnd" && game.phase !== "drawn") return;
     busy = true;
     game.pendingPower = null;
     game.powerIdx = null;
@@ -2633,20 +2631,8 @@
       game.powerFrom = "drawn";
       game.activePower = power;
       game.swapPending = false;
-      noteMove("logPower", { pid: 0 });
-      await beginPower(humanPlayer(), power);
-      busy = false;
-      return;
-    }
-    if (game.phase === "afterSwapPower" && game.pendingPower) {
-      busy = true;
-      pushUndo();
-      const power = game.pendingPower;
-      game.pendingPower = null;
-      game.powerUsed = true;
-      game.powerIdx = null;
-      game.powerFrom = "afterSwap";
-      game.activePower = power;
+      // Using a power discards the drawn card. It cannot also be swapped in.
+      await discardHeldCard();
       noteMove("logPower", { pid: 0 });
       await beginPower(humanPlayer(), power);
       busy = false;
@@ -2665,20 +2651,11 @@
     const me = humanPlayer();
     const incoming = game.drawn;
     const outgoing = me.hand[idx];
-    const power = powerOf(incoming);
     const incomingFrom = pileRect(".held .card");
     game.drawn = null;
     game.swapPending = false;
     noteMove("logSwappedFor", { pid: 0, out: cardLabel(outgoing), in: cardLabel(incoming) });
     await replaceCard(me, idx, incoming, true, incomingFrom);
-    if (power && !game.powerUsed) {
-      game.pendingPower = power;
-      game.powerIdx = idx;
-      game.phase = "afterSwapPower";
-      say("afterSwapPower");
-      render();
-      return;
-    }
     offerEndTurn();
   }
 
@@ -2699,11 +2676,6 @@
       busy = true;
       await finishHumanSwap(idx);
       busy = false;
-      return;
-    }
-
-    if (game.phase === "afterSwapPower" && current.human && idx === game.powerIdx) {
-      await onUsePower();
       return;
     }
 
@@ -2809,15 +2781,6 @@
 
   async function onSkipPower() {
     if (inputLocked() || !game.players[game.current].human) return;
-    if (game.phase === "afterSwapPower") {
-      busy = true;
-      pushUndo();
-      game.pendingPower = null;
-      game.powerIdx = null;
-      offerEndTurn();
-      busy = false;
-      return;
-    }
     if (game.phase !== "kingSwap") return;
     busy = true;
     pushUndo();
@@ -3159,15 +3122,7 @@
     await wait(320);
 
     const drawnVal = cardValue(drawn);
-    let power = powerOf(drawn);
-    // A 7 or 8 is always used to look at an unknown card before deciding the swap.
-    if (power === "peekOwn" && unknownIndex(player) !== null) {
-      noteMove("logPower", { pid: player.id });
-      await aiUsePower(player, power);
-      power = null;
-    } else if (power === "peekOwn") {
-      power = null;
-    }
+    const power = powerOf(drawn);
 
     const keepIdx = replaceIndexFor(player, drawn);
     const keepKnown = keepIdx === null ? null : knownCard(player, player.id, keepIdx);
@@ -3185,10 +3140,6 @@
       const incomingFrom = pileRect(".draw-pile .card") || pileRect(".draw-pile .slot");
       noteMove("logSwappedFor", { pid: player.id, out: "?", in: "?" });
       await replaceCard(player, keepIdx, drawn, true, incomingFrom);
-      if (power && (aggressive || Math.random() < 0.7)) {
-        noteMove("logPower", { pid: player.id });
-        await aiUsePower(player, power);
-      }
       if (game.pendingThrow) {
         const thrown = game.pendingThrow;
         game.pendingThrow = null;
@@ -3582,10 +3533,6 @@
       actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
     } else if (game.phase === "takeDiscard" && game.players[game.current].human) {
       actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
-    } else if (game.phase === "afterSwapPower" && game.players[game.current].human) {
-      actions.appendChild(btn(t("usePower"), onUsePower, false, "power"));
-      actions.appendChild(btn(t("endTurn"), onEndTurn, false, "end"));
-      actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
     } else if (["peekOwn", "peekOpp", "swap", "kingLook"].includes(game.phase) && game.players[game.current].human) {
       actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
     } else if (game.phase === "kingSwap" && game.players[game.current].human) {
@@ -3714,7 +3661,6 @@
     if (game.phase === "mariel" && player.human && player.hand[idx] && !game.marielDone && !marielLock && marielCanThrow(player)) return true;
     if (!current.human) return false;
     if ((game.phase === "drawn" || game.phase === "takeDiscard") && player.human) return true;
-    if (game.phase === "afterSwapPower" && player.human && player.hand[idx] && game.powerIdx === idx) return true;
     if (game.phase === "peekOwn" && player.human && player.hand[idx]) return true;
     if (game.phase === "peekOpp" && !player.human && player.hand[idx]) return true;
     if (game.phase === "swap" && player.hand[idx]) {
