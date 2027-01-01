@@ -1124,7 +1124,7 @@
         { text: "After Tamul, the caller's cards stay frozen until the round ends.", sub: true },
         "No points. Score is rounds won.",
         { text: "Round win: +1.", sub: true },
-        { text: "Lowest total wins. Ties share the win.", sub: true }
+        { text: "Lowest total wins. Ties share the win, except the Tamul caller loses a tie.", sub: true }
       ]
     },
     es: {
@@ -1247,7 +1247,7 @@
         { text: "Tras Tamul, las cartas de quien cantó quedan congeladas hasta el fin de la ronda.", sub: true },
         "No hay puntos. La puntuación son las rondas ganadas.",
         { text: "Ganar la ronda: +1.", sub: true },
-        { text: "Gana el total más bajo. Los empates comparten la victoria.", sub: true }
+        { text: "Gana el total más bajo. Los empates comparten la victoria, salvo quien cantó Tamul: en un empate pierde.", sub: true }
       ]
     },
     pt: {
@@ -1370,7 +1370,7 @@
         { text: "Depois de Tamul, as cartas de quem chamou ficam congeladas até o fim da rodada.", sub: true },
         "Não há pontos. A pontuação são as rodadas vencidas.",
         { text: "Vencer a rodada: +1.", sub: true },
-        { text: "Vence o menor total. Empates dividem a vitória.", sub: true }
+        { text: "Vence o menor total. Empates dividem a vitória, mas quem chamou Tamul perde o empate.", sub: true }
       ]
     }
   };
@@ -2263,14 +2263,17 @@
     return Boolean(game && (game.phase === "roundEnd" || game.phase === "gameEnd"));
   }
 
+  function roundWinners(totals, caller, callerWins) {
+    if (callerWins) return [caller];
+    const lowest = Math.min(...totals);
+    // A Tamul caller must be strictly lowest. A tie goes to the players who did not call.
+    return totals
+      .map((total, i) => (total === lowest && i !== caller ? i : -1))
+      .filter((i) => i >= 0);
+  }
+
   function nextStarter(totals, caller, callerWins) {
-    let winners;
-    if (callerWins) {
-      winners = [caller];
-    } else {
-      const lowest = Math.min(...totals);
-      winners = totals.map((total, i) => total === lowest ? i : -1).filter((i) => i >= 0);
-    }
+    const winners = roundWinners(totals, caller, callerWins);
     if (winners.length === 1) return winners[0];
     const from = game.starter || 0;
     for (let step = 0; step < game.players.length; step++) {
@@ -2314,8 +2317,7 @@
         roundScores[caller] = 1;
         note = "callerWinsRound";
       } else {
-        const lowest = Math.min(...totals);
-        totals.forEach((v, i) => { if (v === lowest) roundScores[i] = 1; });
+        roundWinners(totals, caller, false).forEach((i) => { roundScores[i] = 1; });
         note = caller !== null ? "callerLostRound" : "";
       }
     } else if (caller !== null) {
