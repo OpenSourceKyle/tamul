@@ -406,6 +406,10 @@
       --click-ring: rgba(196, 132, 60, 0.9);
       --click-glow: rgba(196, 132, 60, 0.28);
     }
+    #table[data-stage="drawn"] .held .card.clickable {
+      --click-ring: rgba(107, 91, 149, 0.92);
+      --click-glow: rgba(107, 91, 149, 0.28);
+    }
     #table[data-stage="peekOwn"] .zone-human .card.clickable {
       --click-ring: rgba(61, 139, 110, 0.92);
       --click-glow: rgba(61, 139, 110, 0.28);
@@ -880,7 +884,8 @@
     html.dark #table[data-stage="peekOpp"] .zone-ai .card.clickable,
     html.dark #table[data-stage="kingLook"] .zone-ai .card.clickable,
     html.dark #table[data-stage="swap"] .card.clickable,
-    html.dark #table[data-stage="kingSwap"] .card.clickable {
+    html.dark #table[data-stage="kingSwap"] .card.clickable,
+    html.dark #table[data-stage="drawn"] .held .card.clickable {
       --click-ring: rgba(164, 146, 206, 0.95);
       --click-glow: rgba(164, 146, 206, 0.34);
     }
@@ -1031,7 +1036,7 @@
       darkMode: "Dark / light mode",
       close: "Close",
       moveHelp: "How long a card takes to move, including swaps. No other action is accepted while that move is playing.",
-      strategyHelp: "Easy plays safer: fewer risky peeks and swaps, and less likely to call Tamul or gamble on a match. Hard hunts low cards, peeks and swaps more, calls Tamul earlier, and tries matching discards more often.",
+      strategyHelp: "Easy plays safer: fewer risky peeks and swaps, and less likely to gamble on a match. Hard hunts low cards, peeks and swaps more, and tries matching discards more often. Both call Tamul at 4 or less once every card is known.",
       howTo: "How to play",
       about: "Tamul is an in-house version of the card game Tamalou.",
       aboutMore: "Players try to finish each round with the lowest card total.",
@@ -1046,10 +1051,10 @@
       round: "Round",
       peekBottom: "Memorize your two top cards, then tap Play.",
       yourTurn: "Your turn — draw, take the discard, or call Tamul.",
-      drawnHint: "Swap a card, use this card's power, or discard.",
-      drawnAfterPower: "Swap, discard, or end your turn.",
+      drawnHint: "Tap one of your cards to swap, or tap a power card to use it and discard it.",
+      drawnAfterPower: "Tap one of your cards to swap, or end your turn.",
       swapHint: "Choose a card to replace with the drawn card.",
-      afterSwapPower: "Use this card's power, or end your turn.",
+      afterSwapPower: "Tap this card to use its power, or end your turn.",
       endTurnHint: "Tap End Turn when you are finished.",
       takeHint: "Choose a card to replace with the discard.",
       logDrew: "{name} drew",
@@ -1090,14 +1095,14 @@
       emptyPile: "Deck reshuffled.",
       cannotTamul: "Tamul is only available on your turn, before acting.",
       rulesTurns: [
-        "Draw, look, then swap, discard, or use the power.",
+        "Draw, look, then either swap the card into your hand, or discard it. Discarding a power card lets you use its power.",
         "Take the top discard and replace one of your cards.",
         "Call Tamul instead of acting.",
         "You start round 1. Later, the previous winner starts.",
         "If a player gets rid of every card, that player wins the round."
       ],
       rulesPowers: [
-        "Power is optional after a deck draw. The drawn card is discarded at end of turn.",
+        "A power works only when you discard that card from a deck draw. Swapping it into your hand gives no power.",
         "7 or 8: peek at one of your cards.",
         "9 or 10: peek at one opponent card.",
         "Jack or Queen: swap one of your cards with one opponent card.",
@@ -1119,7 +1124,7 @@
         { text: "After Tamul, the caller's cards stay frozen until the round ends.", sub: true },
         "No points. Score is rounds won.",
         { text: "Round win: +1.", sub: true },
-        { text: "Lowest total wins. Ties share the win.", sub: true }
+        { text: "Lowest total wins. Ties share the win, except the Tamul caller loses a tie.", sub: true }
       ]
     },
     es: {
@@ -1154,7 +1159,7 @@
       darkMode: "Modo oscuro / claro",
       close: "Cerrar",
       moveHelp: "Cuánto tarda una carta en moverse, incluidos los cambios. No se acepta otra acción mientras ese movimiento se reproduce.",
-      strategyHelp: "Fácil juega más seguro: menos miradas y cambios arriesgados, y menos probable que cante Tamul o arriesgue un igual. Difícil busca cartas bajas, mira y cambia más, canta Tamul antes e intenta más los descartes iguales.",
+      strategyHelp: "Fácil juega más seguro: menos miradas y cambios arriesgados, y menos probable que arriesgue un igual. Difícil busca cartas bajas, mira y cambia más, e intenta más los descartes iguales. Ambos cantan Tamul con 4 o menos cuando conocen todas sus cartas.",
       howTo: "Cómo jugar",
       about: "Tamul es una versión casera del juego de cartas Tamalou.",
       aboutMore: "Cada jugador intenta terminar la ronda con el total más bajo.",
@@ -1169,10 +1174,10 @@
       round: "Ronda",
       peekBottom: "Memoriza tus dos cartas de arriba y pulsa Jugar.",
       yourTurn: "Tu turno: roba, toma el descarte o canta Tamul.",
-      drawnHint: "Cambia una carta, usa el poder o descarta.",
-      drawnAfterPower: "Cambia, descarta o termina el turno.",
+      drawnHint: "Toca una de tus cartas para cambiar, o toca una carta con poder para usarlo y descartarla.",
+      drawnAfterPower: "Toca una de tus cartas para cambiar, o termina el turno.",
       swapHint: "Elige una carta para cambiarla por la robada.",
-      afterSwapPower: "Usa el poder de esta carta, o termina el turno.",
+      afterSwapPower: "Toca esta carta para usar su poder, o termina el turno.",
       endTurnHint: "Pulsa Fin del turno cuando hayas terminado.",
       takeHint: "Elige una carta para cambiarla por el descarte.",
       logDrew: "{name} robó",
@@ -1213,14 +1218,14 @@
       emptyPile: "Se barajó el descarte.",
       cannotTamul: "Tamul solo se puede cantar en tu turno, antes de actuar.",
       rulesTurns: [
-        "Roba, mira, luego cambia, descarta o usa el poder.",
+        "Roba, mira, luego cambia la carta a tu mano o descártala. Si descartas una carta con poder, puedes usarlo.",
         "Toma el descarte y cambia una de tus cartas.",
         "Canta Tamul en lugar de actuar.",
         "Empiezas la ronda 1. Después, empieza quien ganó la anterior.",
         "Si un jugador se queda sin cartas, gana la ronda."
       ],
       rulesPowers: [
-        "El poder es opcional tras robar del mazo. La carta robada se descarta al terminar el turno.",
+        "El poder solo funciona si descartas esa carta tras robarla del mazo. Si la cambias a tu mano, no hay poder.",
         "7 u 8: mira una carta tuya.",
         "9 o 10: mira una carta rival.",
         "J o Q: cambia una carta tuya por una rival.",
@@ -1242,7 +1247,7 @@
         { text: "Tras Tamul, las cartas de quien cantó quedan congeladas hasta el fin de la ronda.", sub: true },
         "No hay puntos. La puntuación son las rondas ganadas.",
         { text: "Ganar la ronda: +1.", sub: true },
-        { text: "Gana el total más bajo. Los empates comparten la victoria.", sub: true }
+        { text: "Gana el total más bajo. Los empates comparten la victoria, salvo quien cantó Tamul: en un empate pierde.", sub: true }
       ]
     },
     pt: {
@@ -1277,7 +1282,7 @@
       darkMode: "Modo escuro / claro",
       close: "Fechar",
       moveHelp: "Quanto tempo uma carta leva para se mover, inclusive nas trocas. Nenhuma outra ação é aceita enquanto esse movimento acontece.",
-      strategyHelp: "Fácil joga com mais cuidado: menos espiadas e trocas arriscadas, e menos chance de chamar Tamul ou arriscar um igual. Difícil busca cartas baixas, espia e troca mais, chama Tamul mais cedo e tenta mais os descartes iguais.",
+      strategyHelp: "Fácil joga com mais cuidado: menos espiadas e trocas arriscadas, e menos chance de arriscar um igual. Difícil busca cartas baixas, espia e troca mais, e tenta mais os descartes iguais. Os dois chamam Tamul com 4 ou menos quando conhecem todas as cartas.",
       howTo: "Como jogar",
       about: "Tamul é uma versão caseira do jogo de cartas Tamalou.",
       aboutMore: "Cada jogador tenta terminar a rodada com o menor total de cartas.",
@@ -1292,10 +1297,10 @@
       round: "Rodada",
       peekBottom: "Memorize suas duas cartas de cima e toque em Jogar.",
       yourTurn: "Sua vez — compre, pegue o descarte ou chame Tamul.",
-      drawnHint: "Troque uma carta, use o poder ou descarte.",
-      drawnAfterPower: "Troque, descarte ou encerre o turno.",
+      drawnHint: "Toque uma das suas cartas para trocar, ou toque uma carta com poder para usá-lo e descartá-la.",
+      drawnAfterPower: "Toque uma das suas cartas para trocar, ou encerre o turno.",
       swapHint: "Escolha uma carta para trocar pela comprada.",
-      afterSwapPower: "Use o poder desta carta, ou encerre o turno.",
+      afterSwapPower: "Toque esta carta para usar o poder, ou encerre o turno.",
       endTurnHint: "Toque em Fim do turno quando terminar.",
       takeHint: "Escolha uma carta para trocar pelo descarte.",
       logDrew: "{name} comprou",
@@ -1336,14 +1341,14 @@
       emptyPile: "O descarte foi embaralhado.",
       cannotTamul: "Tamul só pode ser chamado na sua vez, antes de agir.",
       rulesTurns: [
-        "Compre, olhe, depois troque, descarte ou use o poder.",
+        "Compre, olhe, depois troque a carta para a sua mão ou descarte-a. Se descartar uma carta com poder, pode usá-lo.",
         "Pegue o descarte e troque uma das suas cartas.",
         "Chame Tamul em vez de agir.",
         "Você começa a rodada 1. Depois, começa quem venceu a anterior.",
         "Se um jogador ficar sem cartas, vence a rodada."
       ],
       rulesPowers: [
-        "O poder é opcional depois de comprar do monte. A carta comprada é descartada no fim da vez.",
+        "O poder só vale se você descartar essa carta depois de comprá-la do monte. Trocá-la para a mão não dá poder.",
         "7 ou 8: olhe uma carta sua.",
         "9 ou 10: olhe uma carta de um oponente.",
         "Valete ou Dama: troque uma carta sua por uma de um oponente.",
@@ -1365,7 +1370,7 @@
         { text: "Depois de Tamul, as cartas de quem chamou ficam congeladas até o fim da rodada.", sub: true },
         "Não há pontos. A pontuação são as rodadas vencidas.",
         { text: "Vencer a rodada: +1.", sub: true },
-        { text: "Vence o menor total. Empates dividem a vitória.", sub: true }
+        { text: "Vence o menor total. Empates dividem a vitória, mas quem chamou Tamul perde o empate.", sub: true }
       ]
     }
   };
@@ -1508,7 +1513,7 @@
   }
 
   function powerOf(card) {
-    if (!card) return null;
+    if (!card || (card.rank === "K" && card.red)) return null;
     if (card.rank === "7" || card.rank === "8") return "peekOwn";
     if (card.rank === "9" || card.rank === "10") return "peekOpp";
     if (card.rank === "J" || card.rank === "Q") return "swap";
@@ -1580,6 +1585,7 @@
       drawn: null,
       drawnFrom: null,
       pendingPower: null,
+      powerIdx: null,
       powerUsed: false,
       pendingThrow: null,
       tamulBy: null,
@@ -2049,6 +2055,7 @@
     game.discard = [];
     game.drawn = null;
     game.pendingPower = null;
+    game.powerIdx = null;
     game.powerUsed = false;
     game.pendingThrow = null;
     undoStack = [];
@@ -2115,6 +2122,7 @@
     const p = game.players[game.current];
     game.drawn = null;
     game.pendingPower = null;
+    game.powerIdx = null;
     game.powerUsed = false;
     game.pendingThrow = null;
     game.selected = null;
@@ -2149,6 +2157,7 @@
 
   function offerEndTurn() {
     game.pendingPower = null;
+    game.powerIdx = null;
     game.powerFrom = null;
     game.activePower = null;
     game.swapPending = false;
@@ -2163,6 +2172,7 @@
     game.powerFrom = null;
     game.activePower = null;
     game.pendingPower = null;
+    game.powerIdx = null;
     game.swapPending = false;
     if (game.drawn) {
       game.phase = "drawn";
@@ -2189,9 +2199,10 @@
 
   async function onEndTurn() {
     if (inputLocked() || !game.players[game.current].human) return;
-    if (game.phase !== "awaitEnd" && game.phase !== "afterSwapPower" && game.phase !== "drawn") return;
+    if (game.phase !== "awaitEnd" && game.phase !== "drawn") return;
     busy = true;
     game.pendingPower = null;
+    game.powerIdx = null;
     if (game.drawn) await discardHeldCard();
     if (game.pendingThrow) {
       const thrown = game.pendingThrow;
@@ -2252,14 +2263,17 @@
     return Boolean(game && (game.phase === "roundEnd" || game.phase === "gameEnd"));
   }
 
+  function roundWinners(totals, caller, callerWins) {
+    if (callerWins) return [caller];
+    const lowest = Math.min(...totals);
+    // A Tamul caller must be strictly lowest. A tie goes to the players who did not call.
+    return totals
+      .map((total, i) => (total === lowest && i !== caller ? i : -1))
+      .filter((i) => i >= 0);
+  }
+
   function nextStarter(totals, caller, callerWins) {
-    let winners;
-    if (callerWins) {
-      winners = [caller];
-    } else {
-      const lowest = Math.min(...totals);
-      winners = totals.map((total, i) => total === lowest ? i : -1).filter((i) => i >= 0);
-    }
+    const winners = roundWinners(totals, caller, callerWins);
     if (winners.length === 1) return winners[0];
     const from = game.starter || 0;
     for (let step = 0; step < game.players.length; step++) {
@@ -2303,8 +2317,7 @@
         roundScores[caller] = 1;
         note = "callerWinsRound";
       } else {
-        const lowest = Math.min(...totals);
-        totals.forEach((v, i) => { if (v === lowest) roundScores[i] = 1; });
+        roundWinners(totals, caller, false).forEach((i) => { roundScores[i] = 1; });
         note = caller !== null ? "callerLostRound" : "";
       }
     } else if (caller !== null) {
@@ -2348,6 +2361,7 @@
     game.drawn = card;
     game.drawnFrom = "deck";
     game.pendingPower = null;
+    game.powerIdx = null;
     game.powerUsed = false;
     game.phase = "drawn";
     noteMove("logDrewCard", { pid: 0, card: cardLabel(card) });
@@ -2472,6 +2486,7 @@
       drawn: cloneCard(game.drawn),
       drawnFrom: game.drawnFrom,
       pendingPower: game.pendingPower,
+      powerIdx: Number.isInteger(game.powerIdx) ? game.powerIdx : null,
       powerUsed: Boolean(game.powerUsed),
       pendingThrow: cloneCard(game.pendingThrow),
       powerFrom: game.powerFrom || null,
@@ -2537,6 +2552,7 @@
     game.drawn = cloneCard(snap.drawn);
     game.drawnFrom = snap.drawnFrom;
     game.pendingPower = snap.pendingPower;
+    game.powerIdx = Number.isInteger(snap.powerIdx) ? snap.powerIdx : null;
     game.powerUsed = Boolean(snap.powerUsed);
     game.pendingThrow = cloneCard(snap.pendingThrow);
     game.powerFrom = snap.powerFrom;
@@ -2617,19 +2633,8 @@
       game.powerFrom = "drawn";
       game.activePower = power;
       game.swapPending = false;
-      noteMove("logPower", { pid: 0 });
-      await beginPower(humanPlayer(), power);
-      busy = false;
-      return;
-    }
-    if (game.phase === "afterSwapPower" && game.pendingPower) {
-      busy = true;
-      pushUndo();
-      const power = game.pendingPower;
-      game.pendingPower = null;
-      game.powerUsed = true;
-      game.powerFrom = "afterSwap";
-      game.activePower = power;
+      // Using a power discards the drawn card. It cannot also be swapped in.
+      await discardHeldCard();
       noteMove("logPower", { pid: 0 });
       await beginPower(humanPlayer(), power);
       busy = false;
@@ -2648,19 +2653,11 @@
     const me = humanPlayer();
     const incoming = game.drawn;
     const outgoing = me.hand[idx];
-    const power = powerOf(incoming);
     const incomingFrom = pileRect(".held .card");
     game.drawn = null;
     game.swapPending = false;
     noteMove("logSwappedFor", { pid: 0, out: cardLabel(outgoing), in: cardLabel(incoming) });
     await replaceCard(me, idx, incoming, true, incomingFrom);
-    if (power && !game.powerUsed) {
-      game.pendingPower = power;
-      game.phase = "afterSwapPower";
-      say("afterSwapPower");
-      render();
-      return;
-    }
     offerEndTurn();
   }
 
@@ -2786,14 +2783,6 @@
 
   async function onSkipPower() {
     if (inputLocked() || !game.players[game.current].human) return;
-    if (game.phase === "afterSwapPower") {
-      busy = true;
-      pushUndo();
-      game.pendingPower = null;
-      offerEndTurn();
-      busy = false;
-      return;
-    }
     if (game.phase !== "kingSwap") return;
     busy = true;
     pushUndo();
@@ -3094,8 +3083,7 @@
     // Tamul only after every card is known. Unknown cards are never treated as a safe score.
     if (canCall && handFullyKnown(player)) {
       const total = handTotal(player);
-      const hardCall = total <= 5 || (total <= 6 && Math.random() < 0.45);
-      if ((aggressive && hardCall) || (!aggressive && total <= 4)) {
+      if (total <= 4) {
         await callTamul(player);
         busy = false;
         return;
@@ -3136,15 +3124,7 @@
     await wait(320);
 
     const drawnVal = cardValue(drawn);
-    let power = powerOf(drawn);
-    // A 7 or 8 is always used to look at an unknown card before deciding the swap.
-    if (power === "peekOwn" && unknownIndex(player) !== null) {
-      noteMove("logPower", { pid: player.id });
-      await aiUsePower(player, power);
-      power = null;
-    } else if (power === "peekOwn") {
-      power = null;
-    }
+    const power = powerOf(drawn);
 
     const keepIdx = replaceIndexFor(player, drawn);
     const keepKnown = keepIdx === null ? null : knownCard(player, player.id, keepIdx);
@@ -3162,10 +3142,6 @@
       const incomingFrom = pileRect(".draw-pile .card") || pileRect(".draw-pile .slot");
       noteMove("logSwappedFor", { pid: player.id, out: "?", in: "?" });
       await replaceCard(player, keepIdx, drawn, true, incomingFrom);
-      if (power && (aggressive || Math.random() < 0.7)) {
-        noteMove("logPower", { pid: player.id });
-        await aiUsePower(player, power);
-      }
       if (game.pendingThrow) {
         const thrown = game.pendingThrow;
         game.pendingThrow = null;
@@ -3512,6 +3488,12 @@
       game.phase !== "turn"
     );
     const drawnPower = showDrawn ? powerOf(game.drawn) : null;
+    const canTapHeldPower = Boolean(
+      showDrawn &&
+      game.phase === "drawn" &&
+      drawnPower &&
+      !game.powerUsed
+    );
     const power = document.createElement("div");
     power.className = "drawn-power";
     power.textContent = drawnPower ? powerLabel(drawnPower) : "";
@@ -3519,7 +3501,9 @@
     if (showDrawn) {
       held.appendChild(cardEl(game.drawn, {
         faceUp: true,
-        draggable: game.phase === "drawn" ? "drawn" : null
+        clickable: canTapHeldPower,
+        draggable: game.phase === "drawn" ? "drawn" : null,
+        onClick: canTapHeldPower ? onUsePower : null
       }));
     } else {
       const slot = document.createElement("div");
@@ -3547,14 +3531,9 @@
     } else if (game.phase === "drawn" && game.players[game.current].human) {
       actions.appendChild(btn(t("swap"), onSwapDrawn, false, "swap"));
       actions.appendChild(btn(t("usePower"), onUsePower, !powerOf(game.drawn) || game.powerUsed, "power"));
-      actions.appendChild(btn(t("discard"), onDiscardDrawn, false, "discard"));
       actions.appendChild(btn(t("endTurn"), onEndTurn, false, "end"));
       actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
     } else if (game.phase === "takeDiscard" && game.players[game.current].human) {
-      actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
-    } else if (game.phase === "afterSwapPower" && game.players[game.current].human) {
-      actions.appendChild(btn(t("usePower"), onUsePower, false, "power"));
-      actions.appendChild(btn(t("endTurn"), onEndTurn, false, "end"));
       actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
     } else if (["peekOwn", "peekOpp", "swap", "kingLook"].includes(game.phase) && game.players[game.current].human) {
       actions.appendChild(btn(t("cancel"), onCancel, false, "cancel"));
